@@ -19,7 +19,7 @@ import json
 import re
 from pathlib import Path
 
-from aisa_common import DOMAINS, SEVERITIES, SEVERITY_ORDER, STATUSES, die, load_json, now_iso, save_json
+from aisa_common import DOMAINS, REPORT_BASENAME, SEVERITIES, SEVERITY_ORDER, STATUSES, die, load_json, now_iso, save_json
 from findings import validate_all
 from secret_mask import mask_text, mask_value
 
@@ -610,11 +610,11 @@ def main() -> None:
     title = mask_text(title)[0]
     out = Path(args.out_dir) if args.out_dir else ws / "reports"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "aisa-report.md").write_text(render_md(S, title), encoding="utf-8")
-    (out / "aisa-report.html").write_text(render_html(S, title), encoding="utf-8")
+    (out / f"{REPORT_BASENAME}.md").write_text(render_md(S, title), encoding="utf-8")
+    (out / f"{REPORT_BASENAME}.html").write_text(render_html(S, title), encoding="utf-8")
     data["validation_errors"] = errs
-    save_json(out / "aisa-report.json", data)
-    print(f"[report] {len(S)} sections, {len(data['findings'])} findings -> {out}/aisa-report.(md|html|json)")
+    save_json(out / f"{REPORT_BASENAME}.json", data)
+    print(f"[report] {len(S)} sections, {len(data['findings'])} findings -> {out}/{REPORT_BASENAME}.(md|html|json)")
     if data["completeness"]["missing_narrative"]:
         print("INCOMPLETE narrative sections:", ", ".join(data["completeness"]["missing_narrative"]))
 
