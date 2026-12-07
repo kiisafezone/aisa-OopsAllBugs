@@ -22,7 +22,6 @@ import argparse
 import json
 import os
 import re
-import resource
 import shlex
 import shutil
 import signal
@@ -31,6 +30,11 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+try:
+    import resource
+except ImportError:  # Windows has no resource module; wall-clock timeout still applies.
+    resource = None
 
 from aisa_common import SCHEMA_VERSION, copy_tree_writable, die, load_json, now_iso, read_text, rmtree_force, save_json
 
@@ -94,6 +98,9 @@ def isolation_prefix() -> tuple[list[str], str]:
 
 
 def limits(cpu: int):
+    if resource is None:
+        return None
+
     def apply():
         os.setsid()
         resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
@@ -115,14 +122,18 @@ def execute(cmd: list[str], cwd: Path, env: dict, timeout: int, prefix: list[str
     start = time.time()
     try:
         proc = subprocess.Popen(prefix + cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                preexec_fn=limits(timeout + 15))
+                                preexec_fn=limits(timeout + 15) if os.name != "nt" else None,
+                                start_new_session=os.name != "nt")
     except OSError as exc:
         return {"exit_code": None, "timed_out": False, "output_tail": f"could not start: {exc}", "seconds": 0.0}
     try:
         out, _ = proc.communicate(timeout=timeout)
         timed_out = False
     except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
+        if os.name == "nt":
+            proc.kill()
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
         out, _ = proc.communicate()
         timed_out = True
     lines = (out or "").splitlines()
