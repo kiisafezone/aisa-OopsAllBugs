@@ -23,9 +23,17 @@ import sys
 import zipfile
 from pathlib import Path
 
+from aisa_common import (
+    copy_tree_writable,
+    die,
+    iter_files,
+    load_json,
+    now_iso,
+    read_text,
+    save_json,
+    tree_hash,
+)
 from secret_mask import mask_text
-
-from aisa_common import (copy_tree_writable, die, iter_files, load_json, now_iso, read_text, save_json, tree_hash)
 
 HERE = Path(__file__).resolve().parent
 
@@ -96,8 +104,9 @@ def cmd_record(args, ws):
 
 
 def unified(rel, a_text, b_text):
-    a = a_text.splitlines(keepends=True) if a_text is not None else []
-    b = b_text.splitlines(keepends=True) if b_text is not None else []
+    # Unified patches use LF consistently, regardless of the host checkout's line endings.
+    a = a_text.replace("\r\n", "\n").replace("\r", "\n").splitlines(keepends=True) if a_text is not None else []
+    b = b_text.replace("\r\n", "\n").replace("\r", "\n").splitlines(keepends=True) if b_text is not None else []
     diff = difflib.unified_diff(a, b, fromfile="/dev/null" if a_text is None else f"a/{rel}",
                                 tofile="/dev/null" if b_text is None else f"b/{rel}", n=3)
     return "".join(ln if ln.endswith("\n") else ln + "\n\\ No newline at end of file\n" for ln in diff)
@@ -126,7 +135,8 @@ def cmd_diff(args, ws):
         patch.append(unified(rel, at, bt))
     out_dir = rem_dir(ws) / "patches"
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "aisa-remediation.patch").write_text("".join(patch), encoding="utf-8")
+    with (out_dir / "aisa-remediation.patch").open("w", encoding="utf-8", newline="\n") as patch_file:
+        patch_file.write("".join(patch))
     ch = load_json(rem_dir(ws) / "changes.json", {"changes": []})["changes"]
     recorded = {f for c in ch for f in c["files"]}
     unrecorded = [c["file"] for c in changed if c["file"] not in recorded]
@@ -198,7 +208,7 @@ def cmd_validate(args, ws):
     """PASS requires: syntax ok; required test checks ok (tests that exist must run to completion, no regression);
     post-remediation scan completed; no new regressions; no claimed-fixed finding still detected (scanner or manual);
     no manual finding awaiting (valid) re-verification. Everything that blocks is listed in result['reasons']."""
-    appr = need_approval(ws)
+    need_approval(ws)
     source_unchanged(ws)
     work = rem_dir(ws) / "work"
     if not work.is_dir():
@@ -363,12 +373,12 @@ def cmd_apply_to(args, ws):
         if st.stdout.strip():
             die("target has uncommitted changes; commit/stash them or pass --allow-dirty")
     if shutil.which("git"):
-        chk = subprocess.run(["git", "apply", "--check", str(patch.resolve())], cwd=target, capture_output=True, text=True)
+        chk = subprocess.run(["git", "apply", "--ignore-space-change", "--check", str(patch.resolve())], cwd=target, capture_output=True, text=True)
         if chk.returncode != 0:
             die("patch does not apply cleanly:\n" + chk.stderr[-600:])
-        r = subprocess.run(["git", "apply", str(patch.resolve())], cwd=target, capture_output=True, text=True)
+        r = subprocess.run(["git", "apply", "--ignore-space-change", str(patch.resolve())], cwd=target, capture_output=True, text=True)
     else:
-        r = subprocess.run(["patch", "-p1", "-i", str(patch.resolve())], cwd=target, capture_output=True, text=True)
+        r = subprocess.run(["patch", "-l", "-p1", "-i", str(patch.resolve())], cwd=target, capture_output=True, text=True)
     if r.returncode != 0:
         die("applying the patch failed:\n" + (r.stderr or r.stdout)[-600:])
     save_json(rem_dir(ws) / "applied.json", {"applied_at": now_iso(), "target": str(target)})
@@ -380,15 +390,27 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--workspace", required=True)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("approve"); a.add_argument("--ids"); a.add_argument("--all-confirmed", action="store_true")
+    a = sub.add_parser("approve")
+    a.add_argument("--ids")
+    a.add_argument("--all-confirmed", action="store_true")
     a.add_argument("--statement", required=True)
     sub.add_parser("init")
-    r = sub.add_parser("record"); r.add_argument("--id", required=True); r.add_argument("--files", required=True); r.add_argument("--description", required=True)
+    r = sub.add_parser("record")
+    r.add_argument("--id", required=True)
+    r.add_argument("--files", required=True)
+    r.add_argument("--description", required=True)
     sub.add_parser("diff")
-    v = sub.add_parser("validate"); v.add_argument("--test-command"); v.add_argument("--accept-no-isolation", action="store_true")
-    m = sub.add_parser("verify-manual"); m.add_argument("--id", required=True); m.add_argument("--result", required=True, choices=["resolved", "persisting"])
+    v = sub.add_parser("validate")
+    v.add_argument("--test-command")
+    v.add_argument("--accept-no-isolation", action="store_true")
+    m = sub.add_parser("verify-manual")
+    m.add_argument("--id", required=True)
+    m.add_argument("--result", required=True, choices=["resolved", "persisting"])
     m.add_argument("--notes", required=True)
-    t = sub.add_parser("apply-to"); t.add_argument("--target", required=True); t.add_argument("--confirm", action="store_true"); t.add_argument("--allow-dirty", action="store_true")
+    t = sub.add_parser("apply-to")
+    t.add_argument("--target", required=True)
+    t.add_argument("--confirm", action="store_true")
+    t.add_argument("--allow-dirty", action="store_true")
     args = ap.parse_args()
     ws = Path(args.workspace)
     {"approve": cmd_approve, "init": cmd_init, "record": cmd_record, "diff": cmd_diff, "validate": cmd_validate,
