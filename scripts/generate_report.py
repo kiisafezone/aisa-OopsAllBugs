@@ -19,7 +19,18 @@ import json
 import re
 from pathlib import Path
 
-from aisa_common import AISA_VERSION, DOMAINS, REPORT_BASENAME, SEVERITIES, SEVERITY_ORDER, STATUSES, die, load_json, now_iso, save_json
+from aisa_common import (
+    AISA_VERSION,
+    DOMAINS,
+    REPORT_BASENAME,
+    SEVERITIES,
+    SEVERITY_ORDER,
+    STATUSES,
+    die,
+    load_json,
+    now_iso,
+    save_json,
+)
 from findings import validate_all
 from secret_mask import mask_text, mask_value
 
@@ -40,10 +51,10 @@ SEV_DEF = {"Critical": "Exploitable now or total failure of a core function; fix
 
 def loc_text(f) -> str:
     parts = []
-    for l in f["locations"]:
-        s = l["file"] + (f":{l['line']}" if l.get("line") else "")
-        if l.get("end_line") and l.get("line") and l["end_line"] != l["line"]:
-            s += f"-{l['end_line']}"
+    for location in f["locations"]:
+        s = location["file"] + (f":{location['line']}" if location.get("line") else "")
+        if location.get("end_line") and location.get("line") and location["end_line"] != location["line"]:
+            s += f"-{location['end_line']}"
         parts.append(s)
     return ", ".join(parts[:6]) + (f" (+{len(parts) - 6} more)" if len(parts) > 6 else "") if parts else "(project-level)"
 
@@ -251,7 +262,7 @@ def build(ws: Path, include_remediation: bool):
     sec("Project Inventory",
         ("table", ["Metric", "Value"], [["Files scanned", t.get("files_scanned")], ["Source files", t.get("code_files")],
                                        ["Test files", t.get("test_files")], ["Source lines (non-blank)", t.get("code_loc")]]),
-        ("table", ["Language", "Files", "Lines"], [[l["language"], l["files"], l["loc"]] for l in inv.get("languages", [])]),
+        ("table", ["Language", "Files", "Lines"], [[language["language"], language["files"], language["loc"]] for language in inv.get("languages", [])]),
         ("list", [f"Frameworks/libraries detected: {', '.join(inv.get('frameworks_detected', [])) or 'none detected'}",
                   "Manifests: " + (", ".join(m["path"] for m in inv.get("manifests", [])) or "none"),
                   "Infrastructure files: " + (", ".join(f"{k} ({len(v)})" for k, v in inv.get("infrastructure", {}).items()) or "none"),
@@ -333,7 +344,7 @@ def build(ws: Path, include_remediation: bool):
     sec("Evidence Index", ("table", ["ID", "Severity", "Status", "Location", "Verification method", "Source tool"],
                            [[f["id"], f["severity"], f["status"], loc_text(f), f["verification"]["method"], f["source"]["tool"]] for f in live]))
     # 12
-    auto_lims = [l for l in lims if l]
+    auto_lims = [limit for limit in lims if limit]
     unver = [f for f in live if f["status"] in {"Unverified", "Potential"}]
     auto_lims.append(f"{len([f for f in live if f['status'] == 'Potential'])} finding(s) remain 'Potential' and "
                      f"{len([f for f in live if f['status'] == 'Unverified'])} 'Unverified': they are leads, not proven defects.")
