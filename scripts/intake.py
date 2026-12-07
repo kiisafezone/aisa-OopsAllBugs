@@ -12,12 +12,20 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import zipfile
 from pathlib import Path
 
-from aisa_common import (SCHEMA_VERSION, die, iter_files, load_json, make_readonly, make_writable,
-                         now_iso, save_json, tree_hash, copy_tree_writable)
+from aisa_common import (
+    SCHEMA_VERSION,
+    copy_tree_writable,
+    die,
+    load_json,
+    make_readonly,
+    make_writable,
+    now_iso,
+    save_json,
+    tree_hash,
+)
 
 MAX_ZIP_BYTES = 1 << 30      # 1 GiB uncompressed
 MAX_ZIP_FILES = 200_000
