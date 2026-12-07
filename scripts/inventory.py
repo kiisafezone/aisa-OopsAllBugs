@@ -2,14 +2,25 @@
 """AISA inventory: facts about the project (no judgements). Writes <workspace>/inventory.json."""
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from pathlib import Path
 
-from aisa_common import (CODE_LANGS, SCHEMA_VERSION, is_doc_path, is_test_path, iter_files, language_of,
-                         now_iso, read_text, run_tool, save_json, scanner_parser, resolve_paths, tree_hash,
-                         MAX_TEXT_BYTES)
+from aisa_common import (
+    CODE_LANGS,
+    MAX_TEXT_BYTES,
+    SCHEMA_VERSION,
+    is_test_path,
+    iter_files,
+    language_of,
+    now_iso,
+    read_text,
+    resolve_paths,
+    run_tool,
+    save_json,
+    scanner_parser,
+    tree_hash,
+)
 
 MANIFEST_NAMES = {
     "package.json": "npm", "pyproject.toml": "python", "setup.py": "python", "setup.cfg": "python",
