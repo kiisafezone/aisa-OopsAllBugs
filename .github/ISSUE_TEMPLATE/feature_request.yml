@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a focused improvement to AISA.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe one problem or opportunity. Please avoid including secrets or private project data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What user need or limitation would this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe what you would like AISA to do.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What alternatives or workarounds have you considered?
+  - type: textarea
+    id: guarantees
+    attributes:
+      label: Impact on AISA guarantees
+      description: Could this affect read-only auditing, evidence requirements, approval-gated remediation, isolation, or secret handling?
+    validations:
+      required: true

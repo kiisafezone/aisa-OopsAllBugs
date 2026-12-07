@@ -1,0 +1,84 @@
+name: False positive
+description: Report an AISA finding that appears incorrect.
+title: "[False Positive]: "
+labels: ["false-positive", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template when AISA reports a finding that you believe is not a real issue. Do not include secrets or proprietary source code.
+  - type: input
+    id: aisa_version
+    attributes:
+      label: AISA version or commit
+      placeholder: "e.g. 0.1.0 or full commit SHA"
+    validations:
+      required: true
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Audit domain
+      options:
+        - STR — Structure & Project Completeness
+        - ARC — Architecture & System Design
+        - QUA — Code Quality
+        - LOG — Logic & Functionality
+        - SEC — Security
+        - DAT — Database & Data Integrity
+        - API — API & Communication
+        - UIX — Frontend & UI/UX
+        - BIZ — Backend & Business Logic
+        - INT — External Integration & Dependencies
+        - PRF — Performance & Optimization
+        - TST — Testing & Reliability
+        - OPS — DevOps & Deployment
+        - DOC — Documentation & Standards
+        - CMP — Compliance & Privacy
+        - SLP — Anti-Slop Audit
+        - Unknown / not shown
+    validations:
+      required: true
+  - type: input
+    id: finding_id
+    attributes:
+      label: Finding ID
+      description: Enter the exact ID from the report. If no finding ID was generated, enter "None".
+      placeholder: "e.g. AISA-SEC-001 or None"
+    validations:
+      required: true
+  - type: input
+    id: file_line
+    attributes:
+      label: File and line
+      description: Exact path and line number cited by the finding.
+      placeholder: "path/to/file.py:123"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Explain why this code or behavior should not be reported as a finding.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Quote or summarize what AISA reported and why it appears incorrect.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal reproducer
+      description: Provide the smallest safe example, relevant context, or steps that demonstrate the false positive.
+    validations:
+      required: true
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Sensitive information check
+      options:
+        - label: I have removed secrets, credentials, personal data, and proprietary source code.
+          required: true
