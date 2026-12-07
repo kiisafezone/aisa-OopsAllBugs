@@ -1,17 +1,31 @@
 #!/usr/bin/env python3
 """AISA duplicate detector: finds copy-pasted blocks via normalised line-window hashing (no dependencies)."""
+
 from __future__ import annotations
 
 import re
 from collections import defaultdict
 from itertools import combinations
 
-from aisa_common import (CODE_LANGS, candidate, is_noise_file, is_test_path, iter_files, language_of, read_text,
-                         resolve_paths, save_json, scanner_parser, write_scan)
+from aisa_common import (
+    CODE_LANGS,
+    candidate,
+    is_noise_file,
+    is_test_path,
+    iter_files,
+    language_of,
+    read_text,
+    resolve_paths,
+    save_json,
+    scanner_parser,
+    write_scan,
+)
 
 WINDOW = 6
 MIN_BLOCK = 8
-BOILER = re.compile(r"^(import |from \S+ import |using |#include|package |use |require\(|export \{|\}|\{|\)|\]|\);?|end|else:?|try:|finally:|pass)$|^(import |from \S+ import )")
+BOILER = re.compile(
+    r"^(import |from \S+ import |using |#include|package |use |require\(|export \{|\}|\{|\)|\]|\);?|end|else:?|try:|finally:|pass)$|^(import |from \S+ import )"
+)
 COMMENT = re.compile(r"^(#|//|/\*|\*|--)")
 
 
@@ -37,9 +51,9 @@ def find_blocks(source):
         total += len(kl)
         files[rel] = kl
         for i in range(len(kl) - WINDOW + 1):
-            index[hash(tuple(s for _, s in kl[i:i + WINDOW]))].append((rel, i))
+            index[hash(tuple(s for _, s in kl[i : i + WINDOW]))].append((rel, i))
     runs = defaultdict(list)
-    for h, occ in index.items():
+    for _hash, occ in index.items():
         if not 2 <= len(occ) <= 10:
             continue
         for a, b in combinations(sorted(set(occ)), 2):
@@ -57,9 +71,17 @@ def find_blocks(source):
             length = prev - s + WINDOW
             if length >= MIN_BLOCK:
                 la, lb = files[fa], files[fb]
-                blocks.append({"length": length,
-                               "a": {"file": fa, "start": la[s][0], "end": la[s + length - 1][0]},
-                               "b": {"file": fb, "start": lb[s - off][0], "end": lb[s - off + length - 1][0]}})
+                blocks.append(
+                    {
+                        "length": length,
+                        "a": {"file": fa, "start": la[s][0], "end": la[s + length - 1][0]},
+                        "b": {
+                            "file": fb,
+                            "start": lb[s - off][0],
+                            "end": lb[s - off + length - 1][0],
+                        },
+                    }
+                )
                 dup_lines.update((fa, k) for k in range(s, s + length))
             if x is not None:
                 s = prev = x
@@ -79,19 +101,41 @@ def main() -> None:
     ws, src, out = resolve_paths(args, "duplicates")
     blocks, total, dup = find_blocks(src)
     ratio = round(100 * dup / total, 1) if total else 0.0
-    save_json(out.with_name("duplicates_detail.json"), {"blocks": blocks, "kept_lines": total, "duplicated_lines_approx": dup,
-                                                         "duplication_percent_approx": ratio})
+    save_json(
+        out.with_name("duplicates_detail.json"),
+        {
+            "blocks": blocks,
+            "kept_lines": total,
+            "duplicated_lines_approx": dup,
+            "duplication_percent_approx": ratio,
+        },
+    )
     cands = []
     for b in blocks[:25]:
-        cands.append(candidate("DUP-BLOCK", "QUA", "Medium" if b["length"] >= 30 else "Low",
-                               f"Duplicated code block ({b['length']} significant lines)",
-                               locations=[{"file": b["a"]["file"], "line": b["a"]["start"], "end_line": b["a"]["end"]},
-                                          {"file": b["b"]["file"], "line": b["b"]["start"], "end_line": b["b"]["end"]}],
-                               evidence=f"{b['a']['file']}:{b['a']['start']}-{b['a']['end']} ~ {b['b']['file']}:{b['b']['start']}-{b['b']['end']}",
-                               explanation="The same sequence of statements appears in two places (whitespace/comments ignored).",
-                               impact="Fixes must be applied twice; copies drift apart and diverge in behaviour.",
-                               recommendation="Extract a shared function/module.", method="static-pattern"))
-    write_scan(out, "duplicates", cands, tools={"builtin": "used"}, stats={"duplication_percent_approx": ratio, "blocks_total": len(blocks)})
+        cands.append(
+            candidate(
+                "DUP-BLOCK",
+                "QUA",
+                "Medium" if b["length"] >= 30 else "Low",
+                f"Duplicated code block ({b['length']} significant lines)",
+                locations=[
+                    {"file": b["a"]["file"], "line": b["a"]["start"], "end_line": b["a"]["end"]},
+                    {"file": b["b"]["file"], "line": b["b"]["start"], "end_line": b["b"]["end"]},
+                ],
+                evidence=f"{b['a']['file']}:{b['a']['start']}-{b['a']['end']} ~ {b['b']['file']}:{b['b']['start']}-{b['b']['end']}",
+                explanation="The same sequence of statements appears in two places (whitespace/comments ignored).",
+                impact="Fixes must be applied twice; copies drift apart and diverge in behaviour.",
+                recommendation="Extract a shared function/module.",
+                method="static-pattern",
+            )
+        )
+    write_scan(
+        out,
+        "duplicates",
+        cands,
+        tools={"builtin": "used"},
+        stats={"duplication_percent_approx": ratio, "blocks_total": len(blocks)},
+    )
 
 
 if __name__ == "__main__":

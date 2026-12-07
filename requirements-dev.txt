@@ -1,0 +1,5 @@
+# Development and CI tooling only; AISA runtime remains standard-library-only.
+coverage==7.18.0
+ruff==0.17.6
+bandit==1.9.4
+semgrep==1.188.0

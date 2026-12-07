@@ -1,0 +1,17 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# E501 is deferred to P1.5 housekeeping; do not mass-reformat legacy files in P1.3.
+ignore = ["E501"]
+
+[tool.coverage.run]
+source = ["scripts"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+# Baseline is 29%; P1.3 threshold is baseline minus 2 percentage points.
+fail_under = 27
