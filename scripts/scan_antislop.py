@@ -15,9 +15,21 @@ import sys
 import tomllib
 from pathlib import Path
 
-from aisa_common import (candidate, downgrade, is_doc_path, is_noise_file, is_test_path, iter_files, language_of,
-                         read_text, resolve_paths, save_json, scanner_parser, write_scan)
-from scan_patterns import R, SRC, JS, PY, DART, WEB, scan_rules
+from aisa_common import (
+    candidate,
+    downgrade,
+    is_doc_path,
+    is_noise_file,
+    is_test_path,
+    iter_files,
+    language_of,
+    read_text,
+    resolve_paths,
+    save_json,
+    scanner_parser,
+    write_scan,
+)
+from scan_patterns import DART, JS, PY, R, SRC, WEB, scan_rules
 
 SLOP_RULES = [
     R("SLOP-LOREM", "SLP", "Medium", "Placeholder text (lorem ipsum) in source", r"lorem ipsum|dolor sit amet", WEB | PY | DART,
@@ -118,7 +130,7 @@ def collect_py_declared(source: Path):
             except tomllib.TOMLDecodeError:
                 continue
             for s in (d.get("project") or {}).get("dependencies", []) or []:
-                declared.add(norm(re.split(r"[ <>=!~;\[]", s, 1)[0]))
+                declared.add(norm(re.split(r"[ <>=!~;\[]", s, maxsplit=1)[0]))
             for s in ((d.get("tool") or {}).get("poetry") or {}).get("dependencies", {}) or {}:
                 declared.add(norm(s))
         elif name in {"Pipfile", "setup.py", "setup.cfg"}:
@@ -132,7 +144,7 @@ def collect_py_declared(source: Path):
 
 def local_python_names(source: Path):
     names = set()
-    for p, rel in iter_files(source):
+    for _p, rel in iter_files(source):
         parts = rel.split("/")
         for d in parts[:-1]:
             names.add(d)
@@ -174,7 +186,7 @@ def phantom_python(source: Path):
     for top, locs in sorted(seen.items()):
         out.append(candidate(
             "PHANTOM-DEP-PY", "SLP", "Medium", f"Import '{top}' is not declared, local, or standard library",
-            locations=[{"file": f, "line": l} for f, l in locs[:8]],
+            locations=[{"file": file_path, "line": line_number} for file_path, line_number in locs[:8]],
             evidence=f"import of '{top}' in {len(locs)} place(s); not found in requirements/pyproject",
             explanation="The code imports a package that no manifest declares. It may be a hallucinated/misnamed "
                         "dependency, a transitive dependency relied on by accident, or an import-name/package-name mismatch.",
@@ -202,7 +214,7 @@ def phantom_js(source: Path):
     if not found:
         return [], "no package.json; JS import check skipped"
     dirs = set()
-    for p, rel in iter_files(source):
+    for _p, rel in iter_files(source):
         for d in rel.split("/")[:-1]:
             dirs.add(d)
     rx = re.compile(r"(?:import\s+(?:[^'\"`;]*?\s+from\s+)?|require\(\s*|import\(\s*)['\"]([^'\"]+)['\"]")
