@@ -63,9 +63,9 @@ Order matters. Do P0.5 first so the README fixes do not conflict with the open P
 
 **Target files:** `README.md` and any translated READMEs, `SKILL.md`, `docs/**`, badge URLs, `CITATION.cff`.
 
-**Implementation:** `grep -rn "thecl16" .` and replace `thecl16/aisa-OopsAllBugs` with `kiisafezone/aisa-OopsAllBugs`. Check `git remote -v`. Update the CI badge and every shields.io URL.
+**Implementation:** Search for the repository's former GitHub username and replace obsolete repository references with `kiisafezone/aisa-OopsAllBugs`. Check `git remote -v`. Update the CI badge and every shields.io URL.
 
-**DoD:** `grep -rn thecl16 .` is empty (a historical note in the CHANGELOG is allowed); a fresh `git clone <README URL>` exits 0; all badge URLs return 200.
+**DoD:** no obsolete GitHub owner references remain in repository files (a historical note in the CHANGELOG is allowed); a fresh `git clone <README URL>` exits 0; all badge URLs return 200.
 
 #### P0.3 Wrong report filenames
 
@@ -99,7 +99,7 @@ Order matters. Do P0.5 first so the README fixes do not conflict with the open P
 
 **Target files:** `scripts/check_docs.py` (new), `tests/docs/test_docs_consistency.py` (new), CI step.
 
-**Implementation:** a stdlib script that checks: (a) README license badge/section matches the SPDX family detected in `LICENSE`; (b) no `thecl16` string; (c) report filenames match `REPORT_BASENAME`; (d) test count claim is not stale; (e) all relative links in `*.md` resolve to existing files. Exit non-zero with a precise message.
+**Implementation:** a stdlib script that checks: (a) README license badge/section matches the SPDX family detected in `LICENSE`; (b) no obsolete GitHub owner reference; (c) report filenames match `REPORT_BASENAME`; (d) test count claim is not stale; (e) all relative links in `*.md` resolve to existing files. Exit non-zero with a precise message.
 
 **DoD:** introducing any of the four original defects on a branch makes CI fail; `python scripts/check_docs.py` exits 0 on `main`.
 
@@ -843,7 +843,7 @@ Complete every box before submitting. Do not tick a box on trust; each one names
 ### A. Repository hygiene
 
 - [ ] One license, Apache-2.0, in `LICENSE`, README badge, README license section and SKILL.md; GitHub shows "Apache-2.0". *(Verify: `python scripts/check_docs.py`.)*
-- [ ] `grep -rn thecl16 .` is empty; the clone URL in the README works.
+- [ ] no obsolete GitHub owner references remain; the clone URL in the README works.
 - [ ] Report filenames in all docs are `aisa-report.md/.html/.json`.
 - [ ] No hard-coded test count in the README; the claim matches `pytest --collect-only`.
 - [ ] PRs #4 and #6 resolved; no stale open PRs or branches.
@@ -872,7 +872,7 @@ Complete every box before submitting. Do not tick a box on trust; each one names
 ### D. GitHub account alignment
 
 - [ ] Eligibility is checked against the applicant's GitHub account, so submit from the account that actually holds the activity.
-- [ ] Confirm that the account is `kiisafezone`, that the repository and all commits, PRs, issues and releases appear under it, and that the old `thecl16` username leaves no orphaned references. (GitHub redirects renamed accounts, but verify that the profile and commit authorship display correctly.)
+- [ ] Confirm that the account is `kiisafezone`, that the repository and all commits, PRs, issues and releases appear under it, and that the former GitHub username leaves no orphaned references. (GitHub redirects renamed accounts, but verify that the profile and commit authorship display correctly.)
 - [ ] Commit author emails are linked to the account, so contributions are attributed.
 - [ ] If activity is split across more than one account, consolidate or explain it in the application.
 

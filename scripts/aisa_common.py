@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA_VERSION = "1.0"
+REPORT_BASENAME = "aisa-report"
 
 DOMAINS = {
     "STR": "Structure & Project Completeness",
