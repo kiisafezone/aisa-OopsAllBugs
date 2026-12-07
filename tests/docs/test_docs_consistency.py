@@ -24,7 +24,7 @@ class DocumentationConsistencyTests(unittest.TestCase):
             "---\nname: aisa\n---\nOutputs: aisa-report.md, aisa-report.html, aisa-report.json\n"
         )
         (self.root / "docs" / "guide.md").write_text("# Guide\n")
-        
+
     def tearDown(self):
         self.tmp.cleanup()
 
@@ -36,12 +36,12 @@ class DocumentationConsistencyTests(unittest.TestCase):
         readme = readme.replace("Apache_2.0", "MIT").replace(
             "Apache License 2.0", "MIT"
         ).replace("[Guide](docs/guide.md)", "[Guide](missing.md)")
-        readme += "\\nClone: https://github.com/former-owner/aisa-OopsAllBugs.git\\n"
-        readme += "34 tests are available.\\n"
-        readme += "Old output: aisa-OopsAllBugs-report.md\\n"
+        readme += "\nClone: https://github.com/former-owner/aisa-OopsAllBugs.git\n"
+        readme += "34 tests are available.\n"
+        readme += "Old output: aisa-OopsAllBugs-report.md\n"
         (self.root / "README.md").write_text(readme)
         errors = check_repo(self.root)
-        joined = "\\n".join(errors)
+        joined = "\n".join(errors)
         self.assertIn("license badge", joined)
         self.assertIn("License section", joined)
         self.assertIn("broken relative link", joined)
