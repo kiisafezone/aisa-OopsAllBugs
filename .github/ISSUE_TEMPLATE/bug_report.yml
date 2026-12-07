@@ -1,0 +1,69 @@
+name: Bug report
+description: Report a reproducible problem in AISA.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report one problem per issue. Do not include passwords, tokens, private keys, real secrets, or proprietary source code.
+  - type: input
+    id: aisa_version
+    attributes:
+      label: AISA version or commit
+      description: Provide the release version or Git commit SHA you used.
+      placeholder: "e.g. 0.1.0 or full commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system and Python version.
+      placeholder: "e.g. Ubuntu 24.04, Python 3.11"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: AISA mode
+      options:
+        - AUDIT
+        - REMEDIATION
+        - VALIDATION
+        - Not applicable / unsure
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect AISA to do?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include the exact error message with sensitive values removed.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest reproducible set of steps and, if possible, a minimal reproducer.
+    validations:
+      required: true
+  - type: textarea
+    id: location
+    attributes:
+      label: Relevant file and line
+      description: If known, identify the AISA file and line involved. For audited-project findings, identify the audited file and line.
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Sensitive information check
+      options:
+        - label: I have removed secrets, credentials, personal data, and proprietary source code from this report.
+          required: true
