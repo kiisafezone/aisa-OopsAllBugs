@@ -15,6 +15,7 @@ Anti-fabrication rules enforced by `validate` (and by add/update before saving):
   * 'Confirmed' requires a confirming verification method (a regex hit alone is never enough);
   * 'Not Applicable' requires a written reason.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -42,8 +43,19 @@ from aisa_common import (
 )
 from secret_mask import mask_text, mask_value
 
-REQUIRED = ["id", "domain", "title", "severity", "status", "locations", "evidence", "explanation", "impact",
-            "recommendation", "verification"]
+REQUIRED = [
+    "id",
+    "domain",
+    "title",
+    "severity",
+    "status",
+    "locations",
+    "evidence",
+    "explanation",
+    "impact",
+    "recommendation",
+    "verification",
+]
 
 
 def ws_norm(s: str) -> str:
@@ -80,7 +92,11 @@ def _identity_text(value: str, *, title: bool = False) -> str:
 def normalized_identity(candidate: dict) -> str | None:
     """Versioned, rule-independent identity; conservative coordinates prevent merging separate occurrences."""
     verbatim = bool(candidate.get("verbatim"))
-    value = _identity_text(candidate.get("evidence", "")) if verbatim else _identity_text(candidate.get("title", ""), title=True)
+    value = (
+        _identity_text(candidate.get("evidence", ""))
+        if verbatim
+        else _identity_text(candidate.get("title", ""), title=True)
+    )
     if not value:
         return None
     payload = {
@@ -97,13 +113,15 @@ def normalized_identity(candidate: dict) -> str | None:
 def normalized_identity_from_finding(finding: dict) -> str | None:
     evidence = finding.get("evidence", {}) or {}
     snippet = evidence.get("snippet", "")
-    return normalized_identity({
-        "domain": finding.get("domain", ""),
-        "locations": finding.get("locations", []),
-        "verbatim": bool(snippet),
-        "evidence": snippet or evidence.get("details", ""),
-        "title": finding.get("title", ""),
-    })
+    return normalized_identity(
+        {
+            "domain": finding.get("domain", ""),
+            "locations": finding.get("locations", []),
+            "verbatim": bool(snippet),
+            "evidence": snippet or evidence.get("details", ""),
+            "title": finding.get("title", ""),
+        }
+    )
 
 
 def _line_range(location: dict) -> tuple[int, int] | None:
@@ -130,15 +148,19 @@ def _overlapping_locations(left: dict, right: dict) -> list[dict]:
         if not path_a or range_a is None:
             continue
         for b in right.get("locations", []) or []:
-            path_b = re.sub(r"/+", "/", str(b.get("file", "")).replace("\\", "/")).removeprefix("./")
+            path_b = re.sub(r"/+", "/", str(b.get("file", "")).replace("\\", "/")).removeprefix(
+                "./"
+            )
             range_b = _line_range(b)
             if path_a != path_b or range_b is None:
                 continue
             start, end = max(range_a[0], range_b[0]), min(range_a[1], range_b[1])
             if start <= end:
                 overlaps.add((path_a, start, end))
-    return [{"file": path, "start_line": start, "end_line": end}
-            for path, start, end in sorted(overlaps)]
+    return [
+        {"file": path, "start_line": start, "end_line": end}
+        for path, start, end in sorted(overlaps)
+    ]
 
 
 def build_root_cause_groups(findings: list[dict]) -> list[dict]:
@@ -149,7 +171,7 @@ def build_root_cause_groups(findings: list[dict]) -> list[dict]:
     ids = sorted(nodes)
     for index, left_id in enumerate(ids):
         left = nodes[left_id]
-        for right_id in ids[index + 1:]:
+        for right_id in ids[index + 1 :]:
             right = nodes[right_id]
             if str(left.get("domain", "")).upper() != str(right.get("domain", "")).upper():
                 continue
@@ -157,7 +179,9 @@ def build_root_cause_groups(findings: list[dict]) -> list[dict]:
             if overlaps:
                 adjacency[left_id].add(right_id)
                 adjacency[right_id].add(left_id)
-                edges.append({"finding_ids": [left_id, right_id], "overlapping_locations": overlaps})
+                edges.append(
+                    {"finding_ids": [left_id, right_id], "overlapping_locations": overlaps}
+                )
 
     groups = []
     visited = set()
@@ -178,17 +202,21 @@ def build_root_cause_groups(findings: list[dict]) -> list[dict]:
         group_edges = [edge for edge in edges if set(edge["finding_ids"]).issubset(member_set)]
         domain = str(nodes[members[0]].get("domain", "")).upper()
         identity_payload = {"domain": domain, "members": members, "overlaps": group_edges}
-        digest = hashlib.sha256(json.dumps(
-            identity_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-        ).encode("utf-8")).hexdigest()[:16]
-        groups.append({
-            "group_id": "RCG-" + digest,
-            "domain": domain,
-            "member_finding_ids": members,
-            "basis": "same_domain_and_overlapping_source_line_ranges",
-            "assessment": "heuristic_suggestion_not_verified_root_cause",
-            "overlaps": group_edges,
-        })
+        digest = hashlib.sha256(
+            json.dumps(
+                identity_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        groups.append(
+            {
+                "group_id": "RCG-" + digest,
+                "domain": domain,
+                "member_finding_ids": members,
+                "basis": "same_domain_and_overlapping_source_line_ranges",
+                "assessment": "heuristic_suggestion_not_verified_root_cause",
+                "overlaps": group_edges,
+            }
+        )
     return sorted(groups, key=lambda group: group["group_id"])
 
 
@@ -223,14 +251,16 @@ def preserve_evidence_source(finding: dict, candidate: dict, scanner: str | None
     sources = finding.setdefault("evidence_sources", [])
     if not sources:
         primary = finding.get("source", {})
-        sources.append({
-            "scanner": primary.get("scanner", "unknown"),
-            "tool": primary.get("tool", "unknown"),
-            "rule_id": primary.get("rule_id", "unknown"),
-            "locations": copy.deepcopy(finding.get("locations", [])),
-            "evidence": copy.deepcopy(finding.get("evidence", {})),
-            "references": copy.deepcopy(finding.get("references", [])),
-        })
+        sources.append(
+            {
+                "scanner": primary.get("scanner", "unknown"),
+                "tool": primary.get("tool", "unknown"),
+                "rule_id": primary.get("rule_id", "unknown"),
+                "locations": copy.deepcopy(finding.get("locations", [])),
+                "evidence": copy.deepcopy(finding.get("evidence", {})),
+                "references": copy.deepcopy(finding.get("references", [])),
+            }
+        )
     record = evidence_source(candidate, scanner)
     existing = {_source_key(item) for item in sources}
     key = _source_key(record)
@@ -253,15 +283,29 @@ def from_candidate(c: dict, findings: list, scanner: str | None = None) -> dict:
     if status == "Confirmed" and method not in CONFIRMING_METHODS:
         status = "Potential"
     f = {
-        "id": next_id(findings, c["domain"]), "fingerprint": fingerprint(c),
-        "identity_key": normalized_identity(c), "domain": c["domain"],
-        "domain_name": DOMAINS[c["domain"]], "title": c["title"], "severity": c["severity"], "status": status,
+        "id": next_id(findings, c["domain"]),
+        "fingerprint": fingerprint(c),
+        "identity_key": normalized_identity(c),
+        "domain": c["domain"],
+        "domain_name": DOMAINS[c["domain"]],
+        "title": c["title"],
+        "severity": c["severity"],
+        "status": status,
         "locations": c["locations"],
-        "evidence": {"snippet": c["evidence"] if c.get("verbatim") else "",
-                     "details": "" if c.get("verbatim") else c["evidence"], "masked": bool(c.get("masked"))},
-        "explanation": c["explanation"], "impact": c["impact"], "recommendation": c["recommendation"],
-        "verification": {"method": method, "status": "Verified" if status == "Confirmed" else "Pending",
-                         "notes": "", "verified_at": now_iso() if status == "Confirmed" else None},
+        "evidence": {
+            "snippet": c["evidence"] if c.get("verbatim") else "",
+            "details": "" if c.get("verbatim") else c["evidence"],
+            "masked": bool(c.get("masked")),
+        },
+        "explanation": c["explanation"],
+        "impact": c["impact"],
+        "recommendation": c["recommendation"],
+        "verification": {
+            "method": method,
+            "status": "Verified" if status == "Confirmed" else "Pending",
+            "notes": "",
+            "verified_at": now_iso() if status == "Confirmed" else None,
+        },
         "references": c.get("references", []),
         "source": {"scanner": scanner or "unknown", "tool": c["tool"], "rule_id": c["rule_id"]},
         "evidence_sources": [evidence_source(c, scanner)],
@@ -271,6 +315,7 @@ def from_candidate(c: dict, findings: list, scanner: str | None = None) -> dict:
 
 
 # ----------------------------------------------------------------------------- validation
+
 
 def positive_int(value):
     """value as a positive int, else None. Rejects bool, float, 0, negatives and non-numeric strings."""
@@ -284,9 +329,11 @@ def positive_int(value):
         return None
     return n if n >= 1 else None
 
+
 def cited_range(text: str, line: int, end_line: int | None = None) -> str:
     """Exact source text of lines line..end_line (1-based, inclusive). Callers validate the bounds first."""
-    return "\n".join(text.split("\n")[line - 1:(end_line or line)])
+    return "\n".join(text.split("\n")[line - 1 : (end_line or line)])
+
 
 def validate_finding_ex(f: dict, source: Path | None, cache: dict) -> tuple[list, list, dict]:
     """Returns (errors, warnings, info). info['snippet_check'] says how the snippet was verified:
@@ -335,7 +382,9 @@ def validate_finding_ex(f: dict, source: Path | None, cache: dict) -> tuple[list
             if loc.get(key) is not None:
                 n = positive_int(loc[key])
                 if n is None:
-                    errs.append(f"{fid}: {file}: '{key}' must be a positive integer, got {loc[key]!r}")
+                    errs.append(
+                        f"{fid}: {file}: '{key}' must be a positive integer, got {loc[key]!r}"
+                    )
                     bad = True
                 else:
                     nums[key] = n
@@ -355,7 +404,9 @@ def validate_finding_ex(f: dict, source: Path | None, cache: dict) -> tuple[list
             errs.append(f"{fid}: cited file does not exist in source: {file}")
             continue
         if text is None:
-            unreadable = True  # binary / oversized: cannot be verified, never silently treated as verified
+            unreadable = (
+                True  # binary / oversized: cannot be verified, never silently treated as verified
+            )
             continue
         n_lines = text.count("\n") + 1
         for key, val in nums.items():
@@ -364,46 +415,79 @@ def validate_finding_ex(f: dict, source: Path | None, cache: dict) -> tuple[list
                 bad = True
         if bad:
             continue
-        ranges.append((file, cited_range(text, nums["line"], nums.get("end_line")) if "line" in nums else text, "line" in nums))
+        ranges.append(
+            (
+                file,
+                cited_range(text, nums["line"], nums.get("end_line")) if "line" in nums else text,
+                "line" in nums,
+            )
+        )
 
     snippet = ev.get("snippet", "")
     if snippet and ranges:
         s, masked = ws_norm(snippet), bool(ev.get("masked"))
-        hit = next((has_line for _file, r, has_line in ranges
-                    if s in ws_norm(mask_text(r)[0] if masked else r)), None)
+        hit = next(
+            (
+                has_line
+                for _file, r, has_line in ranges
+                if s in ws_norm(mask_text(r)[0] if masked else r)
+            ),
+            None,
+        )
         if hit is None:
-            kind = "masked evidence snippet does not match the masked form of any cited location/range" if masked else \
-                "evidence snippet does not occur within any cited line range"
+            kind = (
+                "masked evidence snippet does not match the masked form of any cited location/range"
+                if masked
+                else "evidence snippet does not occur within any cited line range"
+            )
             errs.append(f"{fid}: {kind} (possible fabricated evidence)")
         else:
-            info["snippet_check"] = f"{'masked' if masked else 'verbatim'}-{'range' if hit else 'file'}-match"
+            info["snippet_check"] = (
+                f"{'masked' if masked else 'verbatim'}-{'range' if hit else 'file'}-match"
+            )
     elif snippet and unreadable:
-        warns.append(f"{fid}: evidence snippet could not be verified (cited file is binary or too large)")
+        warns.append(
+            f"{fid}: evidence snippet could not be verified (cited file is binary or too large)"
+        )
     if mask_value(f)[1]:
-        warns.append(f"{fid}: stored content still contains secret-like values; re-add or update it so it is masked")
+        warns.append(
+            f"{fid}: stored content still contains secret-like values; re-add or update it so it is masked"
+        )
 
     if f["status"] == "Confirmed":
         if method not in CONFIRMING_METHODS:
-            errs.append(f"{fid}: 'Confirmed' requires a confirming method ({', '.join(sorted(CONFIRMING_METHODS))}); got '{method}'")
+            errs.append(
+                f"{fid}: 'Confirmed' requires a confirming method ({', '.join(sorted(CONFIRMING_METHODS))}); got '{method}'"
+            )
         if not (snippet or ev.get("details")):
             errs.append(f"{fid}: 'Confirmed' requires evidence (snippet or details)")
         lineless_ok = {"inventory", "config-inspection", "executed-test", "executed-runtime"}
-        if f["locations"] and not any(location.get("line") for location in f["locations"]) and method not in lineless_ok:
+        if (
+            f["locations"]
+            and not any(location.get("line") for location in f["locations"])
+            and method not in lineless_ok
+        ):
             errs.append(f"{fid}: 'Confirmed' with locations requires at least one line number")
         if method in {"executed-test", "executed-runtime"} and not str(v.get("notes", "")).strip():
-            errs.append(f"{fid}: executed verification needs notes naming the command/run that was executed")
+            errs.append(
+                f"{fid}: executed verification needs notes naming the command/run that was executed"
+            )
         if method == "manual-code-read" and not str(v.get("notes", "")).strip():
-            errs.append(f"{fid}: manual-code-read needs notes saying what was read and why it proves the issue")
+            errs.append(
+                f"{fid}: manual-code-read needs notes saying what was read and why it proves the issue"
+            )
     if f["status"] == "Not Applicable" and not str(v.get("notes", "")).strip():
-        errs.append(f"{fid}: 'Not Applicable' requires notes explaining why (e.g. false positive reasoning)")
+        errs.append(
+            f"{fid}: 'Not Applicable' requires notes explaining why (e.g. false positive reasoning)"
+        )
     if f["status"] == "Potential" and f["severity"] == "Critical":
         warns.append(f"{fid}: Critical but only 'Potential' - verify before reporting")
     return errs, warns, info
 
+
 def validate_finding(f: dict, source: Path | None, cache: dict) -> tuple[list, list]:
     errs, warns, _info = validate_finding_ex(f, source, cache)
     return errs, warns
-
 
 
 def validate_all(data: dict, source: Path | None):
@@ -420,10 +504,14 @@ def validate_all(data: dict, source: Path | None):
 
 # ----------------------------------------------------------------------------- commands
 
+
 def paths(args):
     ws = Path(args.workspace)
-    return ws, Path(getattr(args, "findings", None) or ws / "findings.json"), \
-        (Path(args.source) if getattr(args, "source", None) else ws / "source")
+    return (
+        ws,
+        Path(getattr(args, "findings", None) or ws / "findings.json"),
+        (Path(args.source) if getattr(args, "source", None) else ws / "source"),
+    )
 
 
 def load_store(path: Path, ws: Path) -> dict:
@@ -431,8 +519,13 @@ def load_store(path: Path, ws: Path) -> dict:
     if d:
         return d
     sess = load_json(ws / "session.json", {})
-    return {"schema_version": SCHEMA_VERSION, "created_at": now_iso(), "source": {
-        k: sess.get(k) for k in ("source_type", "source_ref", "commit", "tree_hash")}, "scan_meta": [], "findings": []}
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "created_at": now_iso(),
+        "source": {k: sess.get(k) for k in ("source_type", "source_ref", "commit", "tree_hash")},
+        "scan_meta": [],
+        "findings": [],
+    }
 
 
 def cmd_merge(args):
@@ -453,8 +546,14 @@ def cmd_merge(args):
         if not isinstance(d, dict) or "candidates" not in d:
             continue
         scanner = d.get("scanner") or p.stem
-        store["scan_meta"].append({"scanner": d.get("scanner"), "tools": d.get("tools", {}),
-                                   "limitations": d.get("limitations", []), "stats": d.get("stats", {})})
+        store["scan_meta"].append(
+            {
+                "scanner": d.get("scanner"),
+                "tools": d.get("tools", {}),
+                "limitations": d.get("limitations", []),
+                "stats": d.get("stats", {}),
+            }
+        )
         for c in d["candidates"]:
             fp = fingerprint(c)
             identity = normalized_identity(c)
@@ -478,9 +577,15 @@ def cmd_merge(args):
     store["updated_at"] = now_iso()
     errs, warns = validate_all(store, src if src.is_dir() else None)
     save_json(fpath, store)
-    print(f"[merge] +{added} new, +{evidence_added} evidence sources, {len(store['findings'])} total -> {fpath}")
+    print(
+        f"[merge] +{added} new, +{evidence_added} evidence sources, {len(store['findings'])} total -> {fpath}"
+    )
     if errs:
-        print(f"WARNING: {len(errs)} validation problem(s) in scanner output (first 5):", *errs[:5], sep="\n  ")
+        print(
+            f"WARNING: {len(errs)} validation problem(s) in scanner output (first 5):",
+            *errs[:5],
+            sep="\n  ",
+        )
 
 
 def cmd_validate(args):
@@ -493,7 +598,9 @@ def cmd_validate(args):
         print("warn :", w)
     for e in errs:
         print("ERROR:", e)
-    print(f"[validate] {len(data['findings'])} finding(s), {len(errs)} error(s), {len(warns)} warning(s)")
+    print(
+        f"[validate] {len(data['findings'])} finding(s), {len(errs)} error(s), {len(warns)} warning(s)"
+    )
     sys.exit(1 if errs else 0)
 
 
@@ -517,28 +624,55 @@ def cmd_add(args):
         ev["masked"] = bool(ev.get("masked")) or ev_changed
         ver = it.get("verification") or {}
         status = it.get("status", "Potential")
-        f = {"id": next_id(store["findings"], dom), "fingerprint": "manual-" + hashlib.sha1(json.dumps(it, sort_keys=True).encode()).hexdigest()[:8],
-             "domain": dom, "domain_name": DOMAINS[dom], "title": it.get("title", ""), "severity": it.get("severity", "Medium"),
-             "status": status, "locations": it.get("locations", []), "evidence": ev, "explanation": it.get("explanation", ""),
-             "impact": it.get("impact", ""), "recommendation": it.get("recommendation", ""),
-             "verification": {"method": ver.get("method", "manual-code-read"),
-                              "status": "Verified" if status == "Confirmed" else "Pending", "notes": ver.get("notes", ""),
-                              "verified_at": now_iso() if status == "Confirmed" else None},
-             "references": it.get("references", []), "source": {"tool": "claude-manual", "rule_id": "MANUAL"},
-             "history": [{"at": now_iso(), "change": f"added manually as {status}" +
-                          (f"; secret masking applied to: {', '.join(masked_fields)}" if masked_fields else "")}]}
+        f = {
+            "id": next_id(store["findings"], dom),
+            "fingerprint": "manual-"
+            + hashlib.sha1(json.dumps(it, sort_keys=True).encode()).hexdigest()[:8],
+            "domain": dom,
+            "domain_name": DOMAINS[dom],
+            "title": it.get("title", ""),
+            "severity": it.get("severity", "Medium"),
+            "status": status,
+            "locations": it.get("locations", []),
+            "evidence": ev,
+            "explanation": it.get("explanation", ""),
+            "impact": it.get("impact", ""),
+            "recommendation": it.get("recommendation", ""),
+            "verification": {
+                "method": ver.get("method", "manual-code-read"),
+                "status": "Verified" if status == "Confirmed" else "Pending",
+                "notes": ver.get("notes", ""),
+                "verified_at": now_iso() if status == "Confirmed" else None,
+            },
+            "references": it.get("references", []),
+            "source": {"tool": "claude-manual", "rule_id": "MANUAL"},
+            "history": [
+                {
+                    "at": now_iso(),
+                    "change": f"added manually as {status}"
+                    + (
+                        f"; secret masking applied to: {', '.join(masked_fields)}"
+                        if masked_fields
+                        else ""
+                    ),
+                }
+            ],
+        }
         e, _w, info = validate_finding_ex(f, src if src.is_dir() else None, {})
         if e:
             die("finding rejected:\n  " + "\n  ".join(e))
-        if ev["masked"]:  # masked evidence stays explicitly masked and records HOW its location was verified
-            ev["masking"] = {"method": "secret_mask.mask_text" if ev_changed else "caller-declared",
-                             "snippet_check": info["snippet_check"] if ev.get("snippet") else "no-snippet"}
+        if ev[
+            "masked"
+        ]:  # masked evidence stays explicitly masked and records HOW its location was verified
+            ev["masking"] = {
+                "method": "secret_mask.mask_text" if ev_changed else "caller-declared",
+                "snippet_check": info["snippet_check"] if ev.get("snippet") else "no-snippet",
+            }
         store["findings"].append(f)
         print(f"[add] {f['id']} {f['severity']} {f['status']} - {f['title']}")
     store["findings"].sort(key=lambda f: (SEVERITY_ORDER[f["severity"]], f["id"]))
     store["updated_at"] = now_iso()
     save_json(fpath, store)
-
 
 
 def cmd_update(args):
@@ -565,37 +699,57 @@ def cmd_update(args):
         snip, ch = mask_text(args.snippet)
         f["evidence"]["snippet"], f["evidence"]["masked"] = snip, ch
         if ch:
-            f["evidence"]["masking"] = {"method": "secret_mask.mask_text", "snippet_check": "pending-validation"}
+            f["evidence"]["masking"] = {
+                "method": "secret_mask.mask_text",
+                "snippet_check": "pending-validation",
+            }
         else:
             f["evidence"].pop("masking", None)
     if args.details is not None:
         det, ch = mask_text(args.details)
         f["evidence"]["details"] = det
         if ch:
-            f["evidence"]["masking"] = {"method": "secret_mask.mask_text", "snippet_check": "pending-validation"}
+            f["evidence"]["masking"] = {
+                "method": "secret_mask.mask_text",
+                "snippet_check": "pending-validation",
+            }
     # A plain-text replacement of one field must not clear masking on the other field.
-    f["evidence"]["masked"] = bool(evidence_was_masked or f["evidence"].get("masked") or
-                                     mask_text(f["evidence"].get("snippet", ""))[1] or
-                                     mask_text(f["evidence"].get("details", ""))[1] or
-                                     f["evidence"].get("masking"))
+    f["evidence"]["masked"] = bool(
+        evidence_was_masked
+        or f["evidence"].get("masked")
+        or mask_text(f["evidence"].get("snippet", ""))[1]
+        or mask_text(f["evidence"].get("details", ""))[1]
+        or f["evidence"].get("masking")
+    )
     for loc in args.add_location or []:
         file, _, line = loc.partition(":")
         f["locations"].append({"file": file, **({"line": int(line)} if line else {})})
     st = f["status"]
-    f["verification"]["status"] = {"Confirmed": "Verified", "Not Applicable": "Refuted"}.get(st, "Pending")
+    f["verification"]["status"] = {"Confirmed": "Verified", "Not Applicable": "Refuted"}.get(
+        st, "Pending"
+    )
     f["verification"]["verified_at"] = now_iso() if st in {"Confirmed", "Not Applicable"} else None
     e, _w, info = validate_finding_ex(f, src if src.is_dir() else None, {})
     if e:
         die("update rejected (nothing saved):\n  " + "\n  ".join(e))
     if f["evidence"].get("masking", {}).get("snippet_check") == "pending-validation":
         f["evidence"]["masking"]["snippet_check"] = info["snippet_check"]
-    f["history"].append({"at": now_iso(), "change": mask_text("; ".join(changes + ([f"method -> {args.method}"] if args.method else [])))[0] or "updated"})
+    f["history"].append(
+        {
+            "at": now_iso(),
+            "change": mask_text(
+                "; ".join(changes + ([f"method -> {args.method}"] if args.method else []))
+            )[0]
+            or "updated",
+        }
+    )
     store["findings"][idx] = f
     store["findings"].sort(key=lambda x: (SEVERITY_ORDER[x["severity"]], x["id"]))
     store["updated_at"] = now_iso()
     save_json(fpath, store)
-    print(f"[update] {f['id']} now {f['severity']} / {f['status']} (method {f['verification']['method']})")
-
+    print(
+        f"[update] {f['id']} now {f['severity']} / {f['status']} (method {f['verification']['method']})"
+    )
 
 
 def loc_str(f):
@@ -615,7 +769,9 @@ def cmd_list(args):
             continue
         if args.status and f["status"] != args.status:
             continue
-        print(f"{f['id']:<14} {f['severity']:<13} {f['status']:<14} {loc_str(f):<40} {f['title'][:90]}")
+        print(
+            f"{f['id']:<14} {f['severity']:<13} {f['status']:<14} {loc_str(f):<40} {f['title'][:90]}"
+        )
 
 
 def cmd_summary(args):
@@ -642,18 +798,25 @@ def cmd_diff(args):
         die("both --before and --after must exist")
     fa = {f.get("fingerprint"): f for f in a["findings"] if f["status"] != "Not Applicable"}
     fb = {f.get("fingerprint"): f for f in b["findings"] if f["status"] != "Not Applicable"}
-    result = {"resolved": [fa[k]["id"] for k in fa if k not in fb], "persisting": [fb[k]["id"] for k in fb if k in fa],
-              "new": [fb[k]["id"] for k in fb if k not in fa]}
+    result = {
+        "resolved": [fa[k]["id"] for k in fa if k not in fb],
+        "persisting": [fb[k]["id"] for k in fb if k in fa],
+        "new": [fb[k]["id"] for k in fb if k not in fa],
+    }
     if args.out:
         save_json(args.out, result)
-    print(f"resolved={len(result['resolved'])} persisting={len(result['persisting'])} new(regressions)={len(result['new'])}")
+    print(
+        f"resolved={len(result['resolved'])} persisting={len(result['persisting'])} new(regressions)={len(result['new'])}"
+    )
     for k, v in result.items():
         if v:
             print(f"  {k}: {', '.join(v[:20])}{' …' if len(v) > 20 else ''}")
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--workspace", required=True)
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
@@ -682,8 +845,15 @@ def main():
     d.add_argument("--after", required=True)
     d.add_argument("--out")
     args = ap.parse_args()
-    {"merge": cmd_merge, "validate": cmd_validate, "add": cmd_add, "update": cmd_update, "list": cmd_list,
-     "summary": cmd_summary, "diff": cmd_diff}[args.cmd](args)
+    {
+        "merge": cmd_merge,
+        "validate": cmd_validate,
+        "add": cmd_add,
+        "update": cmd_update,
+        "list": cmd_list,
+        "summary": cmd_summary,
+        "diff": cmd_diff,
+    }[args.cmd](args)
 
 
 if __name__ == "__main__":

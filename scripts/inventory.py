@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """AISA inventory: facts about the project (no judgements). Writes <workspace>/inventory.json."""
+
 from __future__ import annotations
 
 import re
@@ -23,30 +24,87 @@ from aisa_common import (
 )
 
 MANIFEST_NAMES = {
-    "package.json": "npm", "pyproject.toml": "python", "setup.py": "python", "setup.cfg": "python",
-    "requirements.txt": "python", "Pipfile": "python", "go.mod": "go", "Cargo.toml": "rust",
-    "pubspec.yaml": "dart/flutter", "pom.xml": "maven", "build.gradle": "gradle",
-    "build.gradle.kts": "gradle", "composer.json": "php", "Gemfile": "ruby",
+    "package.json": "npm",
+    "pyproject.toml": "python",
+    "setup.py": "python",
+    "setup.cfg": "python",
+    "requirements.txt": "python",
+    "Pipfile": "python",
+    "go.mod": "go",
+    "Cargo.toml": "rust",
+    "pubspec.yaml": "dart/flutter",
+    "pom.xml": "maven",
+    "build.gradle": "gradle",
+    "build.gradle.kts": "gradle",
+    "composer.json": "php",
+    "Gemfile": "ruby",
 }
 FRAMEWORK_HINTS = {
-    "flask": "Flask", "fastapi": "FastAPI", "django": "Django", "sqlalchemy": "SQLAlchemy",
-    "express": "Express", "react": "React", "vue": "Vue", "@angular/core": "Angular", "next": "Next.js",
-    "svelte": "Svelte", "nestjs": "NestJS", "@nestjs/core": "NestJS", "flutter": "Flutter",
-    "spring-boot": "Spring Boot", "laravel": "Laravel", "rails": "Rails", "prisma": "Prisma",
-    "mongoose": "Mongoose", "sequelize": "Sequelize", "pytest": "pytest", "jest": "Jest",
-    "psycopg": "PostgreSQL driver", "pymysql": "MySQL driver", "redis": "Redis client",
-    "celery": "Celery", "tailwindcss": "Tailwind CSS", "baileys": "Baileys (WhatsApp)",
+    "flask": "Flask",
+    "fastapi": "FastAPI",
+    "django": "Django",
+    "sqlalchemy": "SQLAlchemy",
+    "express": "Express",
+    "react": "React",
+    "vue": "Vue",
+    "@angular/core": "Angular",
+    "next": "Next.js",
+    "svelte": "Svelte",
+    "nestjs": "NestJS",
+    "@nestjs/core": "NestJS",
+    "flutter": "Flutter",
+    "spring-boot": "Spring Boot",
+    "laravel": "Laravel",
+    "rails": "Rails",
+    "prisma": "Prisma",
+    "mongoose": "Mongoose",
+    "sequelize": "Sequelize",
+    "pytest": "pytest",
+    "jest": "Jest",
+    "psycopg": "PostgreSQL driver",
+    "pymysql": "MySQL driver",
+    "redis": "Redis client",
+    "celery": "Celery",
+    "tailwindcss": "Tailwind CSS",
+    "baileys": "Baileys (WhatsApp)",
 }
 INFRA_PATTERNS = {
-    "Dockerfile": r"(^|/)Dockerfile(\..+)?$", "docker-compose": r"(^|/)docker-compose\.ya?ml$",
-    "GitHub Actions": r"^\.github/workflows/.+\.ya?ml$", "GitLab CI": r"(^|/)\.gitlab-ci\.yml$",
-    "Jenkinsfile": r"(^|/)Jenkinsfile$", "Terraform": r"\.tf$", "Kubernetes manifests": r"(^|/)(k8s|kubernetes|helm)/",
-    "Makefile": r"(^|/)Makefile$", "Procfile": r"(^|/)Procfile$",
+    "Dockerfile": r"(^|/)Dockerfile(\..+)?$",
+    "docker-compose": r"(^|/)docker-compose\.ya?ml$",
+    "GitHub Actions": r"^\.github/workflows/.+\.ya?ml$",
+    "GitLab CI": r"(^|/)\.gitlab-ci\.yml$",
+    "Jenkinsfile": r"(^|/)Jenkinsfile$",
+    "Terraform": r"\.tf$",
+    "Kubernetes manifests": r"(^|/)(k8s|kubernetes|helm)/",
+    "Makefile": r"(^|/)Makefile$",
+    "Procfile": r"(^|/)Procfile$",
 }
-DOC_NAMES = {"readme": r"^readme(\.\w+)?$", "license": r"^licen[sc]e(\.\w+)?$", "changelog": r"^changelog(\.\w+)?$",
-             "contributing": r"^contributing(\.\w+)?$", "security": r"^security(\.\w+)?$"}
-ENTRY_FILES = {"main.py", "app.py", "manage.py", "wsgi.py", "asgi.py", "server.js", "index.js", "app.js", "main.js",
-               "main.ts", "index.ts", "main.dart", "main.go", "Main.java", "Program.cs", "index.php", "artisan"}
+DOC_NAMES = {
+    "readme": r"^readme(\.\w+)?$",
+    "license": r"^licen[sc]e(\.\w+)?$",
+    "changelog": r"^changelog(\.\w+)?$",
+    "contributing": r"^contributing(\.\w+)?$",
+    "security": r"^security(\.\w+)?$",
+}
+ENTRY_FILES = {
+    "main.py",
+    "app.py",
+    "manage.py",
+    "wsgi.py",
+    "asgi.py",
+    "server.js",
+    "index.js",
+    "app.js",
+    "main.js",
+    "main.ts",
+    "index.ts",
+    "main.dart",
+    "main.go",
+    "Main.java",
+    "Program.cs",
+    "index.php",
+    "artisan",
+}
 
 
 def build_inventory(source: Path) -> dict:
@@ -106,19 +164,32 @@ def build_inventory(source: Path) -> dict:
     th, count = tree_hash(source)
     largest.sort(reverse=True)
     return {
-        "schema_version": SCHEMA_VERSION, "generated_at": now_iso(),
-        "totals": {"files_scanned": len(files), "code_files": code_files, "test_files": test_files,
-                   "code_loc": sum(loc.values()), "files_total_including_ignored": count},
-        "languages": [{"language": k, "files": v, "loc": loc.get(k, 0)} for k, v in langs.most_common()],
+        "schema_version": SCHEMA_VERSION,
+        "generated_at": now_iso(),
+        "totals": {
+            "files_scanned": len(files),
+            "code_files": code_files,
+            "test_files": test_files,
+            "code_loc": sum(loc.values()),
+            "files_total_including_ignored": count,
+        },
+        "languages": [
+            {"language": k, "files": v, "loc": loc.get(k, 0)} for k, v in langs.most_common()
+        ],
         "frameworks_detected": sorted(frameworks),
-        "manifests": manifests, "infrastructure": infra, "documentation": docs,
+        "manifests": manifests,
+        "infrastructure": infra,
+        "documentation": docs,
         "tests": {"files": tests[:200], "count": len(tests)},
-        "env_files": envfiles, "entrypoints": sorted(set(entrypoints))[:30],
+        "env_files": envfiles,
+        "entrypoints": sorted(set(entrypoints))[:30],
         "top_level": dict(top_level.most_common(40)),
         "largest_code_files": [{"file": f, "loc": n} for n, f in largest[:15]],
         "skipped_directories": sorted(set(skipped_dirs)),
-        "binary_files": binaries[:100], "oversized_unread_files": unreadable[:100],
-        "git": git, "tree_hash": th,
+        "binary_files": binaries[:100],
+        "oversized_unread_files": unreadable[:100],
+        "git": git,
+        "tree_hash": th,
     }
 
 
@@ -130,8 +201,10 @@ def main() -> None:
     inv = build_inventory(src)
     save_json(out, inv)
     t = inv["totals"]
-    print(f"[inventory] files={t['files_scanned']} code_files={t['code_files']} tests={t['test_files']} "
-          f"loc={t['code_loc']} frameworks={inv['frameworks_detected']} -> {out}")
+    print(
+        f"[inventory] files={t['files_scanned']} code_files={t['code_files']} tests={t['test_files']} "
+        f"loc={t['code_loc']} frameworks={inv['frameworks_detected']} -> {out}"
+    )
 
 
 if __name__ == "__main__":

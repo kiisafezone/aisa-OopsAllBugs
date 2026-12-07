@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regression checks for repository facts documented in Markdown files."""
+
 from __future__ import annotations
 
 import argparse
@@ -71,7 +72,11 @@ def check_repo(root: Path) -> list[str]:
 
     old_owner = "the" + "cl16"
     for path in root.rglob("*"):
-        if not path.is_file() or ".git" in path.parts or path.suffix in {".zip", ".pyc", ".png", ".jpg", ".jpeg", ".gif"}:
+        if (
+            not path.is_file()
+            or ".git" in path.parts
+            or path.suffix in {".zip", ".pyc", ".png", ".jpg", ".jpeg", ".gif"}
+        ):
             continue
         content = _read(path)
         if content and old_owner in content and path.name != "CHANGELOG.md":
@@ -90,7 +95,9 @@ def check_repo(root: Path) -> list[str]:
                 errors.append(f"{path.relative_to(root)}: non-canonical report filename {filename}")
 
     if re.search(r"\b\d+\+?\s+tests?\b", readme, re.I):
-        errors.append("README.md: remove hard-coded test counts; describe how to run the suite instead")
+        errors.append(
+            "README.md: remove hard-coded test counts; describe how to run the suite instead"
+        )
 
     for path in root.rglob("*.md"):
         if ".git" in path.parts:

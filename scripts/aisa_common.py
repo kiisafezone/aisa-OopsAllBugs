@@ -4,6 +4,7 @@
 Everything here is deliberately boring: file walking, JSON I/O, path
 classification, and the candidate-finding constructor that every scanner uses.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,47 +51,133 @@ STATUSES = ["Confirmed", "Potential", "Unverified", "Not Applicable"]
 # Verification methods and whether they may justify the status "Confirmed".
 # A regex hit alone is a lead, never a proof.
 CONFIRMING_METHODS = {
-    "manual-code-read",   # Claude opened the file and read the surrounding code
-    "executed-test",      # a test/command was actually run and produced the result
-    "executed-runtime",   # behaviour was observed at runtime in the sandbox
-    "static-ast",         # deterministic structural fact from parsing the code
-    "inventory",          # deterministic fact about files present/absent
-    "tool-confirmed",     # an external analyzer reported it AND it was reviewed
+    "manual-code-read",  # Claude opened the file and read the surrounding code
+    "executed-test",  # a test/command was actually run and produced the result
+    "executed-runtime",  # behaviour was observed at runtime in the sandbox
+    "static-ast",  # deterministic structural fact from parsing the code
+    "inventory",  # deterministic fact about files present/absent
+    "tool-confirmed",  # an external analyzer reported it AND it was reviewed
     "config-inspection",  # configuration read and interpreted directly
 }
-ALL_METHODS = CONFIRMING_METHODS | {"static-pattern", "tool-reported", "documentation-review", "not-verified"}
+ALL_METHODS = CONFIRMING_METHODS | {
+    "static-pattern",
+    "tool-reported",
+    "documentation-review",
+    "not-verified",
+}
 
 IGNORE_DIRS = {
-    ".git", "node_modules", "__pycache__", ".venv", "venv", ".tox", ".mypy_cache",
-    ".pytest_cache", ".ruff_cache", "dist", "build", ".next", ".nuxt", "target", "vendor",
-    ".idea", ".vscode", ".dart_tool", ".gradle", "Pods", "coverage", ".cache",
-    ".terraform", "bower_components", "site-packages", ".eggs",
+    ".git",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    ".tox",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    "dist",
+    "build",
+    ".next",
+    ".nuxt",
+    "target",
+    "vendor",
+    ".idea",
+    ".vscode",
+    ".dart_tool",
+    ".gradle",
+    "Pods",
+    "coverage",
+    ".cache",
+    ".terraform",
+    "bower_components",
+    "site-packages",
+    ".eggs",
 }
 
 LANG_BY_EXT = {
-    ".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript", ".mjs": "JavaScript",
-    ".cjs": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript", ".dart": "Dart",
-    ".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin", ".go": "Go", ".rs": "Rust",
-    ".rb": "Ruby", ".php": "PHP", ".cs": "C#", ".c": "C", ".h": "C", ".cpp": "C++",
-    ".hpp": "C++", ".cc": "C++", ".swift": "Swift", ".sh": "Shell", ".bash": "Shell",
-    ".sql": "SQL", ".vue": "Vue", ".svelte": "Svelte", ".html": "HTML", ".htm": "HTML",
-    ".css": "CSS", ".scss": "CSS", ".less": "CSS", ".yml": "YAML", ".yaml": "YAML",
-    ".json": "JSON", ".toml": "TOML", ".md": "Markdown", ".rst": "reStructuredText",
-    ".tf": "Terraform", ".gradle": "Gradle", ".xml": "XML", ".ini": "INI", ".cfg": "INI",
+    ".py": "Python",
+    ".js": "JavaScript",
+    ".jsx": "JavaScript",
+    ".mjs": "JavaScript",
+    ".cjs": "JavaScript",
+    ".ts": "TypeScript",
+    ".tsx": "TypeScript",
+    ".dart": "Dart",
+    ".java": "Java",
+    ".kt": "Kotlin",
+    ".kts": "Kotlin",
+    ".go": "Go",
+    ".rs": "Rust",
+    ".rb": "Ruby",
+    ".php": "PHP",
+    ".cs": "C#",
+    ".c": "C",
+    ".h": "C",
+    ".cpp": "C++",
+    ".hpp": "C++",
+    ".cc": "C++",
+    ".swift": "Swift",
+    ".sh": "Shell",
+    ".bash": "Shell",
+    ".sql": "SQL",
+    ".vue": "Vue",
+    ".svelte": "Svelte",
+    ".html": "HTML",
+    ".htm": "HTML",
+    ".css": "CSS",
+    ".scss": "CSS",
+    ".less": "CSS",
+    ".yml": "YAML",
+    ".yaml": "YAML",
+    ".json": "JSON",
+    ".toml": "TOML",
+    ".md": "Markdown",
+    ".rst": "reStructuredText",
+    ".tf": "Terraform",
+    ".gradle": "Gradle",
+    ".xml": "XML",
+    ".ini": "INI",
+    ".cfg": "INI",
     ".env": "Env",
 }
 CODE_LANGS = {
-    "Python", "JavaScript", "TypeScript", "Dart", "Java", "Kotlin", "Go", "Rust", "Ruby",
-    "PHP", "C#", "C", "C++", "Swift", "Shell", "SQL", "Vue", "Svelte",
+    "Python",
+    "JavaScript",
+    "TypeScript",
+    "Dart",
+    "Java",
+    "Kotlin",
+    "Go",
+    "Rust",
+    "Ruby",
+    "PHP",
+    "C#",
+    "C",
+    "C++",
+    "Swift",
+    "Shell",
+    "SQL",
+    "Vue",
+    "Svelte",
 }
 LOCKFILES = {
-    "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
-    "composer.lock", "Cargo.lock", "go.sum", "pubspec.lock", "Gemfile.lock",
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "poetry.lock",
+    "Pipfile.lock",
+    "composer.lock",
+    "Cargo.lock",
+    "go.sum",
+    "pubspec.lock",
+    "Gemfile.lock",
 }
 MAX_TEXT_BYTES = 1_500_000
 
 
 # ----------------------------------------------------------------------------- JSON
+
 
 def now_iso() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat()
@@ -120,6 +207,7 @@ def die(message: str, code: int = 2) -> None:
 
 
 # ----------------------------------------------------------------------------- files
+
 
 def language_of(rel: str) -> str | None:
     name = rel.rsplit("/", 1)[-1]
@@ -171,14 +259,27 @@ def is_noise_file(rel: str) -> bool:
     return name in LOCKFILES or name.endswith((".min.js", ".min.css", ".map", ".svg"))
 
 
-TEST_DIRS = {"test", "tests", "__tests__", "spec", "specs", "e2e", "fixtures", "__mocks__", "cypress", "testing"}
+TEST_DIRS = {
+    "test",
+    "tests",
+    "__tests__",
+    "spec",
+    "specs",
+    "e2e",
+    "fixtures",
+    "__mocks__",
+    "cypress",
+    "testing",
+}
 
 
 def is_test_path(rel: str) -> bool:
     parts = rel.lower().split("/")
     if any(p in TEST_DIRS for p in parts[:-1]):
         return True
-    return bool(re.match(r"(test_.*|.*_test\.\w+|.*\.test\.\w+|.*\.spec\.\w+|conftest\.py)$", parts[-1]))
+    return bool(
+        re.match(r"(test_.*|.*_test\.\w+|.*\.test\.\w+|.*\.spec\.\w+|conftest\.py)$", parts[-1])
+    )
 
 
 def is_doc_path(rel: str) -> bool:
@@ -187,7 +288,9 @@ def is_doc_path(rel: str) -> bool:
 
 
 def is_example_path(rel: str) -> bool:
-    return bool(re.search(r"(example|sample|template|\.dist$|\.sample$)", rel.rsplit("/", 1)[-1].lower()))
+    return bool(
+        re.search(r"(example|sample|template|\.dist$|\.sample$)", rel.rsplit("/", 1)[-1].lower())
+    )
 
 
 def line_of(text: str, index: int) -> int:
@@ -264,6 +367,7 @@ def run_tool(cmd: list[str], timeout: int = 300, cwd=None):
 
 # ----------------------------------------------------------------------------- findings
 
+
 def mask_secret(value: str) -> str:
     """Never let a real secret reach a report."""
     if len(value) <= 8:
@@ -276,10 +380,25 @@ def downgrade(severity: str) -> str:
     return SEVERITIES[min(i + 1, len(SEVERITIES) - 1)]
 
 
-def candidate(rule_id, domain, severity, title, file=None, line=None, evidence="",
-              explanation="", impact="", recommendation="", cwe=None, status="Potential",
-              tool="aisa-builtin", method="static-pattern", locations=None, masked=False,
-              verbatim=False):
+def candidate(
+    rule_id,
+    domain,
+    severity,
+    title,
+    file=None,
+    line=None,
+    evidence="",
+    explanation="",
+    impact="",
+    recommendation="",
+    cwe=None,
+    status="Potential",
+    tool="aisa-builtin",
+    method="static-pattern",
+    locations=None,
+    masked=False,
+    verbatim=False,
+):
     """Build a raw scanner candidate. `findings.py merge` turns candidates into findings."""
     if locations is None:
         locations = []
@@ -289,15 +408,26 @@ def candidate(rule_id, domain, severity, title, file=None, line=None, evidence="
                 loc["line"] = int(line)
             locations.append(loc)
     return {
-        "rule_id": rule_id, "domain": domain, "severity": severity, "status": status,
-        "title": title, "locations": locations, "evidence": evidence,
-        "explanation": explanation, "impact": impact, "recommendation": recommendation,
-        "references": [cwe] if cwe else [], "tool": tool, "method": method, "masked": masked,
+        "rule_id": rule_id,
+        "domain": domain,
+        "severity": severity,
+        "status": status,
+        "title": title,
+        "locations": locations,
+        "evidence": evidence,
+        "explanation": explanation,
+        "impact": impact,
+        "recommendation": recommendation,
+        "references": [cwe] if cwe else [],
+        "tool": tool,
+        "method": method,
+        "masked": masked,
         "verbatim": verbatim,
     }
 
 
 # ----------------------------------------------------------------------------- CLI
+
 
 def scanner_parser(description: str) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=description)
@@ -317,12 +447,23 @@ def resolve_paths(args, name: str):
 
 
 def write_scan(out, scanner: str, candidates: list, **meta) -> None:
-    save_json(out, {
-        "schema_version": SCHEMA_VERSION, "scanner": scanner, "generated_at": now_iso(),
-        **meta, "candidates": candidates,
-    })
+    save_json(
+        out,
+        {
+            "schema_version": SCHEMA_VERSION,
+            "scanner": scanner,
+            "generated_at": now_iso(),
+            **meta,
+            "candidates": candidates,
+        },
+    )
     by_sev: dict[str, int] = {}
     for c in candidates:
         by_sev[c["severity"]] = by_sev.get(c["severity"], 0) + 1
-    summary = ", ".join(f"{k}={v}" for k, v in sorted(by_sev.items(), key=lambda kv: SEVERITY_ORDER[kv[0]]))
-    print(f"[{scanner}] {len(candidates)} candidate(s) -> {out}" + (f"  ({summary})" if summary else ""))
+    summary = ", ".join(
+        f"{k}={v}" for k, v in sorted(by_sev.items(), key=lambda kv: SEVERITY_ORDER[kv[0]])
+    )
+    print(
+        f"[{scanner}] {len(candidates)} candidate(s) -> {out}"
+        + (f"  ({summary})" if summary else "")
+    )

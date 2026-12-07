@@ -14,6 +14,7 @@ Secrets found anywhere inside one object are also masked wherever else they appe
 Heuristics are best-effort: a bare secret with no assignment context, provider prefix or connection-string shape
 cannot be recognised. Masked output never equals the source text, so callers must label it as masked.
 """
+
 from __future__ import annotations
 
 import re
@@ -22,18 +23,24 @@ from aisa_common import mask_secret
 from scan_secrets import DSN, ENV_LINE, GENERIC, PROVIDER, is_placeholder
 
 PRIVATE_KEY_BLOCK = re.compile(
-    r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----|\Z)")
+    r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----|\Z)"
+)
 # Prose / notes / env-style assignments that GENERIC (quoted literals only) does not cover.
 LOOSE = re.compile(
     r"(?i)\b(?P<key>password|passwd|pwd|secret|api[_-]?key|apikey|(?:access|auth|bearer)[_-]?token|token|"
-    r"client[_-]?secret|private[_-]?key)\b\s*(?P<sep>[:=]|\bis\b|\bwas\b)\s*[\"']?(?P<val>[^\s\"',;)]{6,})")
+    r"client[_-]?secret|private[_-]?key)\b\s*(?P<sep>[:=]|\bis\b|\bwas\b)\s*[\"']?(?P<val>[^\s\"',;)]{6,})"
+)
 ALREADY_MASKED = re.compile(r"…\[|^\*{3,}$")
 MIN_PROPAGATE = 8  # shorter values are masked in place only; replacing them everywhere would mangle ordinary text
 
 
 def _looks_like_code(val: str) -> bool:
     """`password = request.form[...]` and `token = os.getenv(` are code, not credentials."""
-    return bool(re.match(r"^[A-Za-z_]\w*(?:\.\w+)+[\[(]?", val) or re.match(r"^[A-Za-z_]\w*\(", val) or val.endswith(("(", "[")))
+    return bool(
+        re.match(r"^[A-Za-z_]\w*(?:\.\w+)+[\[(]?", val)
+        or re.match(r"^[A-Za-z_]\w*\(", val)
+        or val.endswith(("(", "["))
+    )
 
 
 def _spans(text: str) -> list:
@@ -48,7 +55,9 @@ def _spans(text: str) -> list:
             val = m.group(2)
             if not val or is_placeholder(val) or ALREADY_MASKED.search(val):
                 continue
-            if rx is ENV_LINE and _looks_like_code(val):  # ENV_LINE is case-insensitive: `password = request.form[` is code
+            if rx is ENV_LINE and _looks_like_code(
+                val
+            ):  # ENV_LINE is case-insensitive: `password = request.form[` is code
                 continue
             spans.append((m.start(2), m.end(2), None))
     for m in LOOSE.finditer(text):
@@ -74,7 +83,11 @@ def secret_values(text: str) -> set:
     """Secret values detected in `text` (used only to mask repeats elsewhere; never persisted or returned to callers' output)."""
     if not isinstance(text, str):
         return set()
-    return {text[s:e] for s, e, label in _merge(_spans(text)) if label is None and e - s >= MIN_PROPAGATE}
+    return {
+        text[s:e]
+        for s, e, label in _merge(_spans(text))
+        if label is None and e - s >= MIN_PROPAGATE
+    }
 
 
 def mask_text(text, known=()):
