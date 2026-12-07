@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 from pathlib import Path
 
@@ -578,21 +579,26 @@ class TestToolBridges(unittest.TestCase):
     def test_gitleaks_bridge_with_fake_binary_masks_secret(self):
         td = Path(tempfile.mkdtemp())
         try:
-            (td / "bin").mkdir()
-            fake = td / "bin" / "gitleaks"
-            fake.write_text('#!/bin/sh\nrp=""\nwhile [ $# -gt 0 ]; do [ "$1" = "--report-path" ] && rp="$2"; shift; done\n'
-                            'echo \'[{"RuleID":"aws-key","Description":"AWS key","File":"SRC/a.py","StartLine":4,"Secret":"AKIAABCDEFGHIJKLMNOP"}]\' > "$rp"\n')
-            fake.chmod(0o755)
             src = td / "SRC"
             src.mkdir()
             (src / "a.py").write_text("x=1\n")
-            old = os.environ["PATH"]
-            os.environ["PATH"] = f"{td / 'bin'}:{old}"
-            try:
-                import scan_secrets
+            import scan_secrets
+
+            def fake_run_tool(command, timeout):
+                self.assertEqual(command[:2], ["gitleaks", "detect"])
+                self.assertEqual(timeout, 600)
+                report_path = Path(command[command.index("--report-path") + 1])
+                report_path.write_text(json.dumps([
+                    {"RuleID": "aws-key", "Description": "AWS key", "File": "SRC/a.py",
+                     "StartLine": 4, "Secret": "AKIAABCDEFGHIJKLMNOP"}
+                ]), encoding="utf-8")
+                return 0, "", ""
+
+            with patch.object(scan_secrets.shutil, "which", return_value="gitleaks"), patch.object(
+                scan_secrets, "run_tool", side_effect=fake_run_tool
+            ):
                 out, status = scan_secrets.run_gitleaks(src, False)
-            finally:
-                os.environ["PATH"] = old
+
             self.assertTrue(status.startswith("used"))
             self.assertNotIn("AKIAABCDEFGHIJKLMNOP", json.dumps(out))
         finally:
