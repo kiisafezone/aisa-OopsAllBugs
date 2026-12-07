@@ -10,8 +10,18 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from aisa_common import (candidate, is_noise_file, is_test_path, iter_files, line_of, read_text, resolve_paths,
-                         save_json, scanner_parser, write_scan)
+from aisa_common import (
+    candidate,
+    is_noise_file,
+    is_test_path,
+    iter_files,
+    line_of,
+    read_text,
+    resolve_paths,
+    save_json,
+    scanner_parser,
+    write_scan,
+)
 
 METHODS = {"get", "post", "put", "delete", "patch", "options", "head"}
 
