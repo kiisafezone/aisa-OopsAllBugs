@@ -268,13 +268,7 @@ From the repository root:
 python3 -m unittest discover -s tests -v
 ```
 
-Expected result: a few seconds, no network needed, ending with:
-
-```text
-Ran 34 tests in ...s
-
-OK
-```
+Expected result: the suite completes in a few seconds, requires no network, and ends with `OK`.
 
 The tests run against a fixture project, `shopmate`, that contains planted defects (SQL injection, `eval`, hard-coded secrets, an API path mismatch, README claims without implementation, a stubbed payment). The three eval cases in `evals/` check end-to-end behavior: a full audit, not triggering on a plain "explain this function" request, and refusing to fix anything before approval.
 
