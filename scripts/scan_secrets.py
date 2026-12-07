@@ -11,9 +11,22 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from aisa_common import (candidate, downgrade, is_doc_path, is_example_path, is_noise_file, is_test_path,
-                         iter_files, line_of, mask_secret, read_text, resolve_paths, run_tool, scanner_parser,
-                         write_scan, read_text as _rt)
+from aisa_common import (
+    candidate,
+    downgrade,
+    is_doc_path,
+    is_example_path,
+    is_noise_file,
+    is_test_path,
+    iter_files,
+    line_of,
+    mask_secret,
+    read_text,
+    resolve_paths,
+    run_tool,
+    scanner_parser,
+    write_scan,
+)
 
 PROVIDER = [
     ("AWS access key ID", r"\b(AKIA|ASIA)[0-9A-Z]{16}\b", "High"),
@@ -52,15 +65,16 @@ def scan_builtin(source: Path):
             continue
         lines = text.split("\n")
         weak_ctx = is_test_path(rel) or is_example_path(rel) or is_doc_path(rel)
-        def add(rule, title, sev, value, idx, extra=""):
-            ln = line_of(text, idx)
-            if (rel, ln) in seen:
+        def add(rule, title, sev, value, idx, extra="", *, source_text=text, source_rel=rel,
+                weak_context=weak_ctx, source_lines=lines):
+            ln = line_of(source_text, idx)
+            if (source_rel, ln) in seen:
                 return
-            seen.add((rel, ln))
-            sev2 = downgrade(downgrade(sev)) if weak_ctx else sev
+            seen.add((source_rel, ln))
+            sev2 = downgrade(downgrade(sev)) if weak_context else sev
             out.append(candidate(
-                rule, "SEC", sev2, f"Hard-coded secret: {title}", file=rel, line=ln,
-                evidence=mask_line(lines[ln - 1], value) + (f" {extra}" if extra else ""), masked=True,
+                rule, "SEC", sev2, f"Hard-coded secret: {title}", file=source_rel, line=ln,
+                evidence=mask_line(source_lines[ln - 1], value) + (f" {extra}" if extra else ""), masked=True,
                 explanation="A credential-like value is committed in source.",
                 impact="Anyone with repository access (or the shipped artifact) can use the credential; "
                        "it also remains in version-control history after removal.",
@@ -87,7 +101,7 @@ def env_file_checks(source: Path):
     out = []
     gitignore = read_text(source / ".gitignore") or ""
     ignored = bool(re.search(r"^\s*\.env\b", gitignore, re.M))
-    for p, rel in iter_files(source):
+    for _p, rel in iter_files(source):
         name = rel.rsplit("/", 1)[-1]
         if re.match(r"^\.env(\..+)?$", name) and not re.search(r"(example|sample|template|dist)$", name):
             out.append(candidate(
