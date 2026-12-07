@@ -34,5 +34,8 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q scripts tests
 
+      - name: Check documentation consistency
+        run: python scripts/check_docs.py
+
       - name: Run full test suite
         run: python -m unittest discover -s tests -v
