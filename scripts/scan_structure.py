@@ -4,8 +4,8 @@ Deterministic facts (file absent/present) are marked Confirmed with method 'inve
 """
 from __future__ import annotations
 
-from inventory import build_inventory
 from aisa_common import candidate, resolve_paths, scanner_parser, write_scan
+from inventory import build_inventory
 
 
 def scan(source):
