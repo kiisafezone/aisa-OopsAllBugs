@@ -237,7 +237,7 @@ def phantom_js(source: Path):
     for pkg, locs in sorted(seen.items()):
         out.append(candidate(
             "PHANTOM-DEP-JS", "SLP", "Medium", f"Import '{pkg}' is not declared in any package.json",
-            locations=[{"file": f, "line": l} for f, l in locs[:8]],
+            locations=[{"file": file_path, "line": line_number} for file_path, line_number in locs[:8]],
             evidence=f"import of '{pkg}' in {len(locs)} place(s); not in dependencies/devDependencies",
             explanation="Possible hallucinated or undeclared dependency (or a path alias this check cannot resolve).",
             impact="Build/runtime failure on a clean install.", recommendation="Verify the package exists and declare it, or fix the import path.",
@@ -267,7 +267,7 @@ def phantom_dart(source: Path):
             if pkg not in declared and pkg not in own and pkg != "flutter":
                 seen.setdefault(pkg, []).append((rel, t.count("\n", 0, m.start()) + 1))
     return [candidate("PHANTOM-DEP-DART", "SLP", "Medium", f"Dart package '{pkg}' imported but not in pubspec.yaml",
-                      locations=[{"file": f, "line": l} for f, l in locs[:8]],
+                      locations=[{"file": file_path, "line": line_number} for file_path, line_number in locs[:8]],
                       evidence=f"package:{pkg} imported in {len(locs)} place(s)", explanation="Undeclared dependency.",
                       impact="Build failure on clean checkout.", recommendation="Add it to pubspec.yaml or remove the import.",
                       method="static-ast") for pkg, locs in sorted(seen.items())], None
