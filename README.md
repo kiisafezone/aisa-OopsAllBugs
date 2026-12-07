@@ -275,7 +275,9 @@ The tests run against a fixture project, `shopmate`, that contains planted defec
 Passing tests do not prove that the optional scanner bridges work against every live tool version. See the limitations below.
 
 
-## Security model\n\nSee the [Security Policy](SECURITY.md) for vulnerability reporting and supported versions.
+## Security model
+
+See the [Security Policy](SECURITY.md) for vulnerability reporting and supported versions.
 
 AISA runs verification in a **best-effort sandbox, not a virtual machine**. It works on a temporary copy, scrubs the environment, applies resource limits, uses network namespaces when available, and refuses obviously dangerous commands.
 
