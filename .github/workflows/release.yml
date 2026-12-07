@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Validate version and publish source archive
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Verify tag matches VERSION and changelog
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '\r\n' < VERSION)"
+          TAG="${GITHUB_REF_NAME}"
+          EXPECTED_TAG="v${VERSION}"
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION must contain a plain SemVer version (for example 0.1.0); got '$VERSION'."
+            exit 1
+          fi
+
+          if [[ "$TAG" != "$EXPECTED_TAG" ]]; then
+            echo "::error::Tag '$TAG' does not match VERSION '$VERSION' (expected '$EXPECTED_TAG')."
+            exit 1
+          fi
+
+          NOTES_FILE="$(mktemp)"
+          awk -v heading="## [${VERSION}]" '
+            index($0, heading) == 1 { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+            END { if (!found) exit 2 }
+          ' CHANGELOG.md > "$NOTES_FILE"
+
+          if [[ -z "$(tr -d '[:space:]' < "$NOTES_FILE")" ]]; then
+            echo "::error::CHANGELOG.md has no release notes under [${VERSION}]."
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Build source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          ARCHIVE="aisa-OopsAllBugs-${TAG}.tar.gz"
+          git archive --format=tar.gz --prefix="aisa-OopsAllBugs-${TAG}/" --output="$ARCHIVE" "$TAG"
+          test -s "$ARCHIVE"
+          echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "$ARCHIVE" \
+            --verify-tag \
+            --title "AISA ${GITHUB_REF_NAME}" \
+            --notes-file "${{ steps.release.outputs.notes_file }}"

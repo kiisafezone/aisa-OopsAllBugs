@@ -19,7 +19,7 @@ import json
 import re
 from pathlib import Path
 
-from aisa_common import DOMAINS, REPORT_BASENAME, SEVERITIES, SEVERITY_ORDER, STATUSES, die, load_json, now_iso, save_json
+from aisa_common import AISA_VERSION, DOMAINS, REPORT_BASENAME, SEVERITIES, SEVERITY_ORDER, STATUSES, die, load_json, now_iso, save_json
 from findings import validate_all
 from secret_mask import mask_text, mask_value
 
@@ -419,7 +419,8 @@ def build(ws: Path, include_remediation: bool):
             ("p", "Claimed fixed but still detected: " + (", ".join(ba.get("claimed_fixed_but_still_detected", [])) or "none")))
         sec("Appendix E - Final Validation Report", ("p", f"Verdict: {v.get('verdict', 'NOT VALIDATED')}"),
             ("list", [f"Unverified: {u}" for u in v.get("unverified", [])]) if v.get("unverified") else ("p", "Nothing left unverified."))
-    return S, {"session": sess, "inventory": inv, "findings": findings, "matrix": matrix, "totals": totals, "features": feats, "claims": claims,
+    return S, {"aisa_version": AISA_VERSION,
+               "session": sess, "inventory": inv, "findings": findings, "matrix": matrix, "totals": totals, "features": feats, "claims": claims,
                "narrative": nar, "runs": runs, "remediation": rem,
                "completeness": {"missing_narrative": missing, "domains_without_coverage": [k for k in DOMAINS if k not in cov]},
                "generated_at": now_iso()}

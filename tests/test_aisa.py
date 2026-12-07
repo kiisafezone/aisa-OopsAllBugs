@@ -659,6 +659,12 @@ class TestRemediationAndReport(Base):
         self.assertEqual(v.returncode, 1)
         self.assertEqual(load(self.w / "remediation" / "validation.json")["verdict"], "FAIL")
 
+    def test_report_json_uses_the_single_source_project_version(self):
+        self.assertEqual(common.AISA_VERSION, (ROOT / "VERSION").read_text(encoding="utf-8").strip())
+        run("generate_report.py", "--workspace", self.w, check=True)
+        report = load(self.w / "reports" / "aisa-report.json")
+        self.assertEqual(report["aisa_version"], common.AISA_VERSION)
+
     def test_report_has_17_sections_and_escapes_html(self):
         r = run("generate_report.py", "--workspace", self.w, check=True)
         md = (self.w / "reports" / "aisa-report.md").read_text()
