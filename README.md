@@ -112,14 +112,14 @@ This repository **is** the skill folder (`SKILL.md` is at the root), so clone it
 
 ```bash
 mkdir -p ~/.claude/skills
-git clone https://github.com/thecl16/aisa-OopsAllBugs.git ~/.claude/skills/aisa-OopsAllBugs
+git clone https://github.com/kiisafezone/aisa-OopsAllBugs.git ~/.claude/skills/aisa-OopsAllBugs
 ```
 
 **For one project only**, from that project's root:
 
 ```bash
 mkdir -p .claude/skills
-git clone https://github.com/thecl16/aisa-OopsAllBugs.git .claude/skills/aisa-OopsAllBugs
+git clone https://github.com/kiisafezone/aisa-OopsAllBugs.git .claude/skills/aisa-OopsAllBugs
 ```
 
 Check that it landed correctly:
@@ -162,9 +162,9 @@ Reports are written to the audit workspace:
 ```text
 WS/
 └── reports/
-    ├── aisa-OopsAllBugs-report.md
-    ├── aisa-OopsAllBugs-report.html
-    └── aisa-OopsAllBugs-report.json
+    ├── aisa-report.md
+    ├── aisa-report.html
+    └── aisa-report.json
 ```
 
 ## Operating modes
@@ -281,7 +281,7 @@ The tests run against a fixture project, `shopmate`, that contains planted defec
 Passing tests do not prove that the optional scanner bridges work against every live tool version. See the limitations below.
 
 
-## Security model
+## Security model\n\nSee the [Security Policy](SECURITY.md) for vulnerability reporting and supported versions.
 
 AISA runs verification in a **best-effort sandbox, not a virtual machine**. It works on a temporary copy, scrubs the environment, applies resource limits, uses network namespaces when available, and refuses obviously dangerous commands.
 
