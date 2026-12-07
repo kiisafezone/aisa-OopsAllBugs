@@ -7,10 +7,18 @@ from __future__ import annotations
 import ast
 import re
 import sys
-from pathlib import Path
-
-from aisa_common import (CODE_LANGS, candidate, is_noise_file, is_test_path, iter_files, language_of, read_text,
-                         resolve_paths, scanner_parser, write_scan)
+from aisa_common import (
+    CODE_LANGS,
+    candidate,
+    is_noise_file,
+    is_test_path,
+    iter_files,
+    language_of,
+    read_text,
+    resolve_paths,
+    scanner_parser,
+    write_scan,
+)
 
 ACTION_NAMES = re.compile(
     r"^(validate|verify|authenticate|authorize|check_?(auth|permission|password)|save|send|process|encrypt|decrypt|hash|"
