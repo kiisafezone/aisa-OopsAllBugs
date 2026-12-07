@@ -20,6 +20,10 @@ from pathlib import Path
 
 SCHEMA_VERSION = "1.0"
 REPORT_BASENAME = "aisa-report"
+VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
+AISA_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+", AISA_VERSION):
+    raise RuntimeError(f"Invalid AISA VERSION file: {AISA_VERSION!r}")
 
 DOMAINS = {
     "STR": "Structure & Project Completeness",
