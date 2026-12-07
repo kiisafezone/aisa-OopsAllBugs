@@ -36,7 +36,15 @@ try:
 except ImportError:  # Windows has no resource module; wall-clock timeout still applies.
     resource = None
 
-from aisa_common import SCHEMA_VERSION, copy_tree_writable, die, load_json, now_iso, read_text, rmtree_force, save_json
+from aisa_common import (
+    SCHEMA_VERSION,
+    copy_tree_writable,
+    die,
+    now_iso,
+    read_text,
+    rmtree_force,
+    save_json,
+)
 
 DANGER = [
     (r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f?\s+(/|~|\$HOME|\*)(\s|$)", "recursive delete of root/home"),
