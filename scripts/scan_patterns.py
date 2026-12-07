@@ -9,8 +9,20 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-from aisa_common import (candidate, downgrade, is_doc_path, is_example_path, is_noise_file, is_test_path,
-                         iter_files, language_of, line_of, read_text, resolve_paths, scanner_parser, write_scan)
+from aisa_common import (
+    candidate,
+    downgrade,
+    is_doc_path,
+    is_example_path,
+    is_noise_file,
+    is_test_path,
+    iter_files,
+    line_of,
+    read_text,
+    resolve_paths,
+    scanner_parser,
+    write_scan,
+)
 
 PY, JS = {".py"}, {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".vue", ".svelte"}
 DART = {".dart"}
