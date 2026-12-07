@@ -102,7 +102,6 @@ def limits(cpu: int):
         return None
 
     def apply():
-        os.setsid()
         resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
         resource.setrlimit(resource.RLIMIT_FSIZE, (200 << 20, 200 << 20))
         resource.setrlimit(resource.RLIMIT_NOFILE, (1024, 1024))
