@@ -18,21 +18,22 @@ def _read(path: Path) -> str:
 
 def _report_basename(root: Path) -> str:
     source = _read(root / "scripts" / "aisa_common.py")
-    match = re.search(r'^REPORT_BASENAME\\s*=\\s*["\']([^"\']+)["\']', source, re.M)
+    match = re.search(r'^REPORT_BASENAME\s*=\s*["\']([^"\']+)["\']', source, re.M)
     return match.group(1) if match else ""
 
 
 def _license_family(license_text: str) -> tuple[str, str]:
-    if re.search(r"Apache License\\s+Version 2\\.0", license_text, re.I):
+    if re.search(r"Apache License\s+Version 2\.0", license_text, re.I):
         return "Apache-2.0", "Apache_2.0"
     if re.search(r"MIT License", license_text, re.I):
         return "MIT", "MIT"
     return "", ""
 
 
-def _markdown_links(path: Path, content: str):
-    for match in re.finditer(r"!?(?:\\[[^\\]]*\\])\\((?:<([^>]+)>|([^\\s)]+))(?:\\s+[^)]*)?\\)", content):
-        target = (match.group(1) or match.group(2) or "").strip()
+def _markdown_links(content: str):
+    pattern = r"!?(?:\[([^\]]*)\])\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)"
+    for match in re.finditer(pattern, content):
+        target = (match.group(2) or match.group(3) or "").strip()
         if target:
             yield target
 
@@ -40,8 +41,7 @@ def _markdown_links(path: Path, content: str):
 def check_repo(root: Path) -> list[str]:
     root = root.resolve()
     errors: list[str] = []
-    readme_path = root / "README.md"
-    readme = _read(readme_path)
+    readme = _read(root / "README.md")
     license_text = _read(root / "LICENSE")
     family, badge_token = _license_family(license_text)
 
@@ -50,16 +50,23 @@ def check_repo(root: Path) -> list[str]:
     badge = re.search(r"License-([A-Za-z0-9_.-]+)-", readme)
     if not badge or not badge_token or badge.group(1) != badge_token:
         errors.append("README.md: license badge does not match LICENSE")
-    section = re.search(r"^## License\\s*(.*?)(?=^## |\\Z)", readme, re.M | re.S)
-    if not section or not family or family.lower() not in section.group(1).lower().replace("apache license 2.0", "apache-2.0"):
-        if not section or not family or (family == "Apache-2.0" and "apache license 2.0" not in section.group(1).lower()):
-            errors.append("README.md: License section does not match LICENSE")
+
+    section = re.search(r"^## License\s*(.*?)(?=^## |\Z)", readme, re.M | re.S)
+    section_text = section.group(1).lower() if section else ""
+    if family == "Apache-2.0":
+        section_matches = "apache license 2.0" in section_text or "apache-2.0" in section_text
+    elif family == "MIT":
+        section_matches = "mit license" in section_text
+    else:
+        section_matches = False
+    if not section_matches:
+        errors.append("README.md: License section does not match LICENSE")
 
     skill = _read(root / "SKILL.md")
     frontmatter = skill.split("---", 2)
     if len(frontmatter) == 3:
-        license_field = re.search(r"^license:\\s*(.+)$", frontmatter[1], re.M)
-        if license_field and family and license_field.group(1).strip() not in {family, "Apache-2.0" if family == "Apache-2.0" else family}:
+        license_field = re.search(r"^license:\s*(.+)$", frontmatter[1], re.M)
+        if license_field and family and license_field.group(1).strip() != family:
             errors.append("SKILL.md: license field does not match LICENSE")
 
     old_owner = "the" + "cl16"
@@ -74,7 +81,7 @@ def check_repo(root: Path) -> list[str]:
     if not basename:
         errors.append("scripts/aisa_common.py: REPORT_BASENAME is missing")
     allowed = {f"{basename}.{ext}" for ext in ("md", "html", "json")} if basename else set()
-    filename_pattern = re.compile(r"\\b[\\w.-]+-report\\.(?:md|html|json)\\b")
+    filename_pattern = re.compile(r"\b[\w.-]+-report\.(?:md|html|json)\b")
     for path in root.rglob("*.md"):
         if ".git" in path.parts:
             continue
@@ -82,13 +89,13 @@ def check_repo(root: Path) -> list[str]:
             if filename not in allowed:
                 errors.append(f"{path.relative_to(root)}: non-canonical report filename {filename}")
 
-    if re.search(r"\\b\\d+\\+?\\s+tests?\\b", readme, re.I):
+    if re.search(r"\b\d+\+?\s+tests?\b", readme, re.I):
         errors.append("README.md: remove hard-coded test counts; describe how to run the suite instead")
 
     for path in root.rglob("*.md"):
         if ".git" in path.parts:
             continue
-        for target in _markdown_links(path, _read(path)):
+        for target in _markdown_links(_read(path)):
             parsed = urlsplit(target)
             if parsed.scheme or target.startswith("#") or target.startswith("//"):
                 continue
@@ -113,7 +120,7 @@ def main() -> int:
     args = parser.parse_args()
     errors = check_repo(args.root)
     if errors:
-        print("\\n".join(f"ERROR: {item}" for item in errors), file=sys.stderr)
+        print("\n".join(f"ERROR: {item}" for item in errors), file=sys.stderr)
         return 1
     print("Documentation consistency checks passed.")
     return 0
