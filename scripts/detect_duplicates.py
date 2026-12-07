@@ -6,8 +6,19 @@ import re
 from collections import defaultdict
 from itertools import combinations
 
-from aisa_common import (CODE_LANGS, candidate, is_noise_file, is_test_path, iter_files, language_of, read_text,
-                         resolve_paths, save_json, scanner_parser, write_scan)
+from aisa_common import (
+    CODE_LANGS,
+    candidate,
+    is_noise_file,
+    is_test_path,
+    iter_files,
+    language_of,
+    read_text,
+    resolve_paths,
+    save_json,
+    scanner_parser,
+    write_scan,
+)
 
 WINDOW = 6
 MIN_BLOCK = 8
@@ -39,7 +50,7 @@ def find_blocks(source):
         for i in range(len(kl) - WINDOW + 1):
             index[hash(tuple(s for _, s in kl[i:i + WINDOW]))].append((rel, i))
     runs = defaultdict(list)
-    for h, occ in index.items():
+    for _hash, occ in index.items():
         if not 2 <= len(occ) <= 10:
             continue
         for a, b in combinations(sorted(set(occ)), 2):
