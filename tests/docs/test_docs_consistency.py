@@ -40,6 +40,7 @@ class DocumentationConsistencyTests(unittest.TestCase):
         readme += "34 tests are available.\n"
         readme += "Old output: aisa-OopsAllBugs-report.md\n"
         (self.root / "README.md").write_text(readme)
+        (self.root / "old-owner.txt").write_text("the" + "cl16")
         errors = check_repo(self.root)
         joined = "\n".join(errors)
         self.assertIn("license badge", joined)
@@ -47,6 +48,7 @@ class DocumentationConsistencyTests(unittest.TestCase):
         self.assertIn("broken relative link", joined)
         self.assertIn("hard-coded test counts", joined)
         self.assertIn("non-canonical report filename", joined)
+        self.assertIn("obsolete GitHub owner reference", joined)
 
 
 if __name__ == "__main__":
