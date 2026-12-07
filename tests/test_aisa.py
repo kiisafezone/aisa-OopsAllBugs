@@ -576,7 +576,7 @@ class TestToolBridges(unittest.TestCase):
         for c in b + s + r:
             self.assertEqual(c["status"], "Potential")
 
-    def test_gitleaks_bridge_with_fake_binary_masks_secret(self):
+    def test_gitleaks_bridge_masks_secret_with_mocked_runner(self):
         td = Path(tempfile.mkdtemp())
         try:
             src = td / "SRC"
