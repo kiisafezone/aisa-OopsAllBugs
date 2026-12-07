@@ -26,10 +26,21 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from aisa_common import (
+    ALL_METHODS,
+    CONFIRMING_METHODS,
+    DOMAINS,
+    SCHEMA_VERSION,
+    SEVERITIES,
+    SEVERITY_ORDER,
+    STATUSES,
+    die,
+    load_json,
+    now_iso,
+    read_text,
+    save_json,
+)
 from secret_mask import mask_text, mask_value
-
-from aisa_common import (ALL_METHODS, CONFIRMING_METHODS, DOMAINS, SCHEMA_VERSION, SEVERITIES, SEVERITY_ORDER, STATUSES,
-                         die, load_json, now_iso, read_text, save_json)
 
 REQUIRED = ["id", "domain", "title", "severity", "status", "locations", "evidence", "explanation", "impact",
             "recommendation", "verification"]
@@ -377,7 +388,7 @@ def validate_finding_ex(f: dict, source: Path | None, cache: dict) -> tuple[list
         if not (snippet or ev.get("details")):
             errs.append(f"{fid}: 'Confirmed' requires evidence (snippet or details)")
         lineless_ok = {"inventory", "config-inspection", "executed-test", "executed-runtime"}
-        if f["locations"] and not any(l.get("line") for l in f["locations"]) and method not in lineless_ok:
+        if f["locations"] and not any(location.get("line") for location in f["locations"]) and method not in lineless_ok:
             errs.append(f"{fid}: 'Confirmed' with locations requires at least one line number")
         if method in {"executed-test", "executed-runtime"} and not str(v.get("notes", "")).strip():
             errs.append(f"{fid}: executed verification needs notes naming the command/run that was executed")
@@ -590,8 +601,8 @@ def cmd_update(args):
 def loc_str(f):
     if not f["locations"]:
         return "(project-level)"
-    l = f["locations"][0]
-    return f"{l['file']}:{l['line']}" if l.get("line") else l["file"]
+    location = f["locations"][0]
+    return f"{location['file']}:{location['line']}" if location.get("line") else location["file"]
 
 
 def cmd_list(args):
@@ -648,21 +659,28 @@ def main():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--findings")
     common.add_argument("--source")
-    m = sub.add_parser("merge", parents=[common]); m.add_argument("--scan-dir")
+    m = sub.add_parser("merge", parents=[common])
+    m.add_argument("--scan-dir")
     sub.add_parser("validate", parents=[common])
-    a = sub.add_parser("add", parents=[common]); a.add_argument("--json", required=True)
-    u = sub.add_parser("update", parents=[common]); u.add_argument("id")
+    a = sub.add_parser("add", parents=[common])
+    a.add_argument("--json", required=True)
+    u = sub.add_parser("update", parents=[common])
+    u.add_argument("id")
     for k, choices in (("severity", SEVERITIES), ("status", STATUSES)):
         u.add_argument(f"--{k}", choices=choices)
     for k in ("title", "explanation", "impact", "recommendation", "notes", "snippet", "details"):
         u.add_argument(f"--{k}")
     u.add_argument("--method", choices=sorted(ALL_METHODS))
     u.add_argument("--add-location", action="append", help="file[:line]")
-    l = sub.add_parser("list", parents=[common])
+    list_parser = sub.add_parser("list", parents=[common])
     for k in ("domain", "severity", "status"):
-        l.add_argument(f"--{k}")
-    s = sub.add_parser("summary", parents=[common]); s.add_argument("--json", action="store_true")
-    d = sub.add_parser("diff"); d.add_argument("--before", required=True); d.add_argument("--after", required=True); d.add_argument("--out")
+        list_parser.add_argument(f"--{k}")
+    s = sub.add_parser("summary", parents=[common])
+    s.add_argument("--json", action="store_true")
+    d = sub.add_parser("diff")
+    d.add_argument("--before", required=True)
+    d.add_argument("--after", required=True)
+    d.add_argument("--out")
     args = ap.parse_args()
     {"merge": cmd_merge, "validate": cmd_validate, "add": cmd_add, "update": cmd_update, "list": cmd_list,
      "summary": cmd_summary, "diff": cmd_diff}[args.cmd](args)
