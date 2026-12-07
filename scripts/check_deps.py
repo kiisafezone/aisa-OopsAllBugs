@@ -9,9 +9,16 @@ from __future__ import annotations
 import json
 import re
 import tomllib
-from pathlib import Path
 
-from aisa_common import candidate, iter_files, read_text, resolve_paths, save_json, scanner_parser, write_scan
+from aisa_common import (
+    candidate,
+    iter_files,
+    read_text,
+    resolve_paths,
+    save_json,
+    scanner_parser,
+    write_scan,
+)
 
 DEPRECATED = {
     "pycrypto": "unmaintained since 2013 with known vulnerabilities; use pycryptodome or cryptography",
@@ -52,7 +59,11 @@ def parse_pyproject(text):
     except tomllib.TOMLDecodeError:
         return []
     deps = list((d.get("project") or {}).get("dependencies") or [])
-    return [(re.split(r"[ <>=!~;\[]", s, 1)[0], s[len(re.split(r"[ <>=!~;\[]", s, 1)[0]):].strip()) for s in deps]
+    def split_dependency(spec):
+        name = re.split(r"[ <>=!~;\[]", spec, maxsplit=1)[0]
+        return name, spec[len(name):].strip()
+
+    return [split_dependency(spec) for spec in deps]
 
 
 def parse_pubspec(text):
